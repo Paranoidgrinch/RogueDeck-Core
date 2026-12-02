@@ -358,8 +358,13 @@ internal static class BroomSweepings
 
 public sealed class BroomSweepingsOnDamageHandler : CombatEventHandler<DamageReceivedCombatEvent>
 {
-    protected override void Handle(CombatState combat, CombatDefinitionRegistry registry, DamageReceivedCombatEvent e) =>
-        BroomSweepings.Check(combat, registry, e.ReceiverCombatantId);
+    // Only a hit that took HP: a body the sweep-out cannot hurt (a False Door) took none from it, and asking again
+    // would sweep it out again, for ever.
+    protected override void Handle(CombatState combat, CombatDefinitionRegistry registry, DamageReceivedCombatEvent e)
+    {
+        if (e.HealthDamage > 0)
+            BroomSweepings.Check(combat, registry, e.ReceiverCombatantId);
+    }
 }
 
 public sealed class BroomSweepingsOnAppliedHandler : CombatEventHandler<StatusAppliedCombatEvent>
