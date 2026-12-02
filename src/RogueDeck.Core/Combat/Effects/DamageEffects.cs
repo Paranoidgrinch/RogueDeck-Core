@@ -77,12 +77,16 @@ public sealed class DealDamageEffectHandler : EffectRequestHandler<DealDamageEff
 
         // Drain the target's registered defensive pools in absorb order (Block first by default) until the
         // hit is spent. "True" damage (IgnoresBlock) bypasses every pool.
+        // A broom bearer's buckets meet the hit where the Block pool does (BroomEngine.TakeHit), even empty ones.
+        var hitAtBlock = 0;
         if (!dealDamage.IgnoresBlock)
         {
             foreach (var poolDef in registry.GetDefensivePoolsInAbsorbOrder())
             {
                 if (remainingDamage <= 0)
                     break;
+                if (poolDef.Id == StandardCombatIds.BlockDefensivePool)
+                    hitAtBlock = remainingDamage;
                 if (!target.DefensivePools.TryGetValue(poolDef.Id, out var pool) || pool.Current <= 0)
                     continue;
 
@@ -99,6 +103,8 @@ public sealed class DealDamageEffectHandler : EffectRequestHandler<DealDamageEff
                 remainingDamage -= absorbed;
             }
         }
+
+        BroomEngine.TakeHit(combat, registry, target.Id, hitAtBlock);
 
         var healthBeforeDamage = target.Health.Current;
         var newHealth = Math.Max(0, healthBeforeDamage - remainingDamage);

@@ -81,6 +81,14 @@ public sealed class CombatDefinitionRegistryBuilder
     public bool IsBuilt => _built is not null;
 
     private WandRules? _wand;
+    private BroomRules? _brooms;
+
+    // The game's broom rules (BroomRules). One per registry; a base's carry over unless replaced.
+    public void SetBroomRules(BroomRules rules)
+    {
+        EnsureNotBuilt();
+        _brooms = rules ?? throw new ArgumentNullException(nameof(rules));
+    }
 
     // The game's wand rules (WandRules). One per registry; a base's carry over unless replaced.
     public void SetWandRules(WandRules rules)
@@ -431,6 +439,7 @@ public sealed class CombatDefinitionRegistryBuilder
             _allowUnsafeSideEffects)
         {
             Wand = _wand ?? _base?.Wand,
+            Brooms = _brooms ?? _base?.Brooms,
         };
 
         return _built;

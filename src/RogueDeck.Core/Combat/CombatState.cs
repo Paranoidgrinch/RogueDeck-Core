@@ -157,6 +157,7 @@ public sealed class CombatState
     private readonly Dictionary<CombatantId, CombatantCardZones> _cardZonesByCombatant = new();
     private readonly Dictionary<CombatantId, CombatantCardPlayTurnStats> _cardPlayTurnStatsByCombatant = new();
     private readonly Dictionary<CombatantId, WandState> _wandsByCombatant = new();
+    private readonly Dictionary<CombatantId, BroomLineState> _broomLinesByCombatant = new();
     private readonly List<CombatLogEntry> _combatLog = new();
     private readonly List<TemporaryTriggeredProgram> _temporaryTriggeredPrograms = new();
 
@@ -177,6 +178,20 @@ public sealed class CombatState
         if (!TryGetCombatant(combatantId, out _))
             throw new InvalidOperationException($"Combatant with id '{combatantId}' does not exist.");
         _wandsByCombatant[combatantId] = wand;
+    }
+
+    // The broom lines in this fight (BroomLineState), by bearer. A combatant without one has no entry.
+    public IReadOnlyDictionary<CombatantId, BroomLineState> BroomLinesByCombatant => _broomLinesByCombatant;
+
+    public BroomLineState? GetBroomLine(CombatantId combatantId) => _broomLinesByCombatant.GetValueOrDefault(combatantId);
+
+    // Give a combatant its broom line (or replace it): done once, when a bearer's fight opens, and by a restore.
+    public void SetBroomLine(CombatantId combatantId, BroomLineState line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (!TryGetCombatant(combatantId, out _))
+            throw new InvalidOperationException($"Combatant with id '{combatantId}' does not exist.");
+        _broomLinesByCombatant[combatantId] = line;
     }
 
     public IReadOnlyCollection<IEffectRequest> PendingEffects => _pendingEffects;
@@ -871,6 +886,12 @@ public sealed class CombatState
             foreach (var wand in snapshot.Wands)
                 if (combat.Combatants.Any(c => c.Id == wand.Owner))
                     combat._wandsByCombatant[wand.Owner] = WandState.Restore(wand);
+
+        // The broom lines. Absent in every snapshot of a fight without one.
+        if (!snapshot.BroomLines.IsDefault)
+            foreach (var line in snapshot.BroomLines)
+                if (combat.Combatants.Any(c => c.Id == line.Owner))
+                    combat._broomLinesByCombatant[line.Owner] = BroomLineState.Restore(line);
 
         // What each turn remembers. Default (an older snapshot) leaves the fresh, empty stats in place, which
         // is exactly what a restore did for everyone before this was captured.

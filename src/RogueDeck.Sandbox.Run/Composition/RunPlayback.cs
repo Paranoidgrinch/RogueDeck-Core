@@ -554,6 +554,7 @@ public sealed class RunPlayback(Action onChanged, IMetaStore? metaStore = null) 
                 .Select(r => new ResourceRefillSpec(new ResourceId(r.Id), r.Max)).ToArray())
         {
             Wand = blueprint.Wand,
+            Brooms = blueprint.Brooms,
         };
 
         var builder = new RunContentRegistryBuilder()

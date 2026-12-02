@@ -53,12 +53,15 @@ public sealed class CompiledCombatLibrary
         IEnumerable<IStatusApplicationInterceptor>? statusApplicationInterceptors = null,
         IEnumerable<ResourceRefillSpec>? turnStartResourceRefills = null,
         IEnumerable<DefensivePoolDefinition>? defensivePools = null,
-        WandRules? wand = null)
+        WandRules? wand = null,
+        BroomRules? brooms = null)
     {
         var builder = new CombatDefinitionRegistryBuilder();
         new StandardCombatPackage(cardsDrawnPerTurn).RegisterDefinitions(builder);
         if (wand is not null)
             builder.SetWandRules(wand);
+        if (brooms is not null)
+            builder.SetBroomRules(brooms);
 
         foreach (var status in statuses ?? [])
             builder.RegisterStatus(status.Compile());

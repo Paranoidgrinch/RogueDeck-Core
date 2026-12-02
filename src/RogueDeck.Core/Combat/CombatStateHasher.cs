@@ -72,6 +72,11 @@ public static class CombatStateHasher
             foreach (var wand in s.Wands)
                 AppendWand(sb, wand);
 
+        // Only a broom bearer's fight writes these lines, so every other hash keeps its value.
+        if (!s.BroomLines.IsDefaultOrEmpty)
+            foreach (var line in s.BroomLines)
+                AppendBroomLine(sb, line);
+
         foreach (var rule in s.TemporaryRules)
             sb.Append("tr=").Append(rule.Id)
                 .Append(' ').Append(rule.EventType)
@@ -148,6 +153,24 @@ public static class CombatStateHasher
             AppendCards(sb, "aside", zones.SetAsidePile);
         if (!zones.WandPile.IsDefaultOrEmpty)
             AppendCards(sb, "wand", zones.WandPile);
+    }
+
+    private static void AppendBroomLine(StringBuilder sb, BroomLineSnapshot b)
+    {
+        sb.Append("brooms=").Append(b.Owner.value)
+            .Append(" puddles=").Append(b.Puddles)
+            .Append(" old=").Append(b.OldBroomDown ? 1 : 0)
+            .Append(" next=").Append(b.NextFigureId)
+            .Append(" removed=").Append(b.PuddlesRemoved)
+            .Append(" tipped=").Append(b.WaterTipped)
+            .Append(" overflows=").Append(b.Overflows)
+            .Append(" lost=").Append(b.BroomsLost);
+        if (!b.Figures.IsDefault)
+            foreach (var f in b.Figures)
+                sb.Append(" f").Append(f.Id).Append(':').Append(f.Momentum)
+                    .Append(f.IsBucket ? "b" + f.Water : "")
+                    .Append(f.Restless ? "r" : "").Append(f.Soaked ? "s" : "").Append(f.IsOld ? "o" : "");
+        sb.Append('\n');
     }
 
     private static void AppendWand(StringBuilder sb, WandSnapshot w)

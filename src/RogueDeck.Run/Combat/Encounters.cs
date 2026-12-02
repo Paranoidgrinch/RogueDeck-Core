@@ -57,6 +57,9 @@ public sealed class CombatContentLibrary
     // The wand rules every fight is built with; null ⇒ no wands in this game.
     public WandRules? Wand { get; init; }
 
+    // The broom rules every fight is built with; null ⇒ no brooms in this game.
+    public BroomRules? Brooms { get; init; }
+
     public CombatContentLibrary(
         IReadOnlyList<CardBlueprint>? cards = null,
         IReadOnlyList<EnemyActionBlueprint>? enemyActions = null,
@@ -253,7 +256,8 @@ public sealed class EncounterCatalog
                 preDownInterceptors: _library.PreDownInterceptors,
                 statusApplicationInterceptors: _library.StatusApplicationInterceptors,
                 turnStartResourceRefills: _library.HeroResourceRefills,
-                wand: _library.Wand);
+                wand: _library.Wand,
+                brooms: _library.Brooms);
             _compiledLibraries[cardsDrawnPerTurn] = compiled;
             return compiled;
         }

@@ -192,6 +192,13 @@ public sealed class StandardCombatPackage : ICombatPackage
 
         // The wand (WandRules): silent in every game that has none.
         registry.RegisterCombatEventHandler(new WandTurnStartedHandler());
+        // The brooms (BroomRules): silent in every game that has none.
+        registry.RegisterCombatEventHandler(new BroomTurnStartedHandler());
+        registry.RegisterCombatEventHandler(new BroomTurnEndedHandler());
+        registry.RegisterCombatEventHandler(new BroomSweepingsOnDamageHandler());
+        registry.RegisterCombatEventHandler(new BroomSweepingsOnAppliedHandler());
+        registry.RegisterCombatEventHandler(new BroomSweepingsOnMergedHandler());
+        registry.RegisterCombatEventHandler(new BroomSweepingsOnStacksHandler());
         registry.RegisterCombatEventHandler(new WandFocusOnCardPlayedHandler());
         registry.RegisterCombatEventHandler(new WandElementsOnStatusAppliedHandler());
         registry.RegisterDamageAmountModifier(new WandSingeDamageModifier());
@@ -207,6 +214,7 @@ public sealed class StandardCombatPackage : ICombatPackage
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(DealDamageNode<>), new DealDamageNodeExecutor());
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(HealNode<>), new HealNodeExecutor());
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(WandNode<>), new WandNodeExecutor());
+        registry.RegisterEffectNodeExecutorOpenGeneric(typeof(BroomNode<>), new BroomNodeExecutor());
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(ModifyMaxHealthNode<>), new ModifyMaxHealthNodeExecutor());
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(SetHealthNode<>), new SetHealthNodeExecutor());
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(GainBlockNode<>), new GainBlockNodeExecutor());

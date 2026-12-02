@@ -78,6 +78,12 @@ public static class CombatStateSnapshotter
                 : combat.TurnOrder
                     .Where(combat.WandsByCombatant.ContainsKey)
                     .Select(id => combat.WandsByCombatant[id].Capture(id))
+                    .ToImmutableArray(),
+            BroomLines: combat.BroomLinesByCombatant.Count == 0
+                ? default
+                : combat.TurnOrder
+                    .Where(combat.BroomLinesByCombatant.ContainsKey)
+                    .Select(id => combat.BroomLinesByCombatant[id].Capture(id))
                     .ToImmutableArray());
     }
 

@@ -164,7 +164,13 @@ public sealed record CombatStateSnapshot(
     // hashes as it always did.
     [property: System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    ImmutableArray<WandSnapshot> Wands = default
+    ImmutableArray<WandSnapshot> Wands = default,
+
+    // THE BROOM LINES (BroomLineState), in TurnOrder. Only a broom bearer's fight has any, so every other snapshot
+    // reads and hashes as it always did.
+    [property: System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    ImmutableArray<BroomLineSnapshot> BroomLines = default
 );
 
 // One trigger's count. A named record, not a tuple — see the warning below.

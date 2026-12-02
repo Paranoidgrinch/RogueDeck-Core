@@ -61,6 +61,7 @@ public sealed class GainBlockEffectHandler : EffectRequestHandler<GainBlockEffec
             TraceBlockGain(combat, tracing, gainBlock, modifierSteps,
                 amountAfterModifiers: modifiedAmount, blockBefore: 0, blockAfter: modifiedAmount);
 
+            BroomEngine.PourBlock(combat, registry, gainBlock.TargetCombatantId, modifiedAmount);
             RaiseBlockGained(combat, gainBlock, modifiedAmount);
 
             if (gainBlock.OutcomeSlot is { } newPoolSlot)
@@ -85,6 +86,7 @@ public sealed class GainBlockEffectHandler : EffectRequestHandler<GainBlockEffec
         TraceBlockGain(combat, tracing, gainBlock, modifierSteps,
             amountAfterModifiers: modifiedAmount, blockBefore: previousBlock, blockAfter: newBlock);
 
+        BroomEngine.PourBlock(combat, registry, gainBlock.TargetCombatantId, modifiedAmount);
         RaiseBlockGained(combat, gainBlock, modifiedAmount);
 
         if (gainBlock.OutcomeSlot is { } slot)
@@ -195,6 +197,9 @@ public sealed class ClearDefensivePoolEffectHandler : EffectRequestHandler<Clear
 
         var clearedAmount = pool.Current;
         pool.SetCurrent(0);
+        // A broom bearer's Block is its buckets' water: when it clears, every bucket tips out.
+        if (clearPool.PoolId == StandardCombatIds.BlockDefensivePool)
+            BroomEngine.TipOutAll(combat, clearPool.TargetCombatantId);
 
         combat.AddLogEntry(
             StandardCombatLogTypes.DefensivePoolCleared,
@@ -252,6 +257,15 @@ public sealed class ModifyDefensivePoolEffectHandler
             next = request.Delta;
             applied = request.Delta;
             target.AddDefensivePool(request.PoolId, new ValuePoolState(next));
+        }
+
+        // A broom bearer's Block is its buckets' water: more of it is poured in, less of it drained front to back.
+        if (request.PoolId == StandardCombatIds.BlockDefensivePool)
+        {
+            if (applied > 0)
+                BroomEngine.PourBlock(combat, registry, request.TargetCombatantId, applied);
+            else if (applied < 0)
+                BroomEngine.Drain(combat, request.TargetCombatantId, -applied);
         }
 
         if (request.OutcomeSlot is { } slot)

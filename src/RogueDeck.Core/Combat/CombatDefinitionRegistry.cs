@@ -76,6 +76,9 @@ public sealed class CombatDefinitionRegistry
     // The wand's rulebook (WandRules), or null in a game without wands.
     public WandRules? Wand { get; init; }
 
+    // The brooms' rulebook (BroomRules), or null in a game without brooms.
+    public BroomRules? Brooms { get; init; }
+
     /// <summary>Always true: a <see cref="CombatDefinitionRegistry"/> only exists post-build.</summary>
     public bool IsBuilt => true;
 
