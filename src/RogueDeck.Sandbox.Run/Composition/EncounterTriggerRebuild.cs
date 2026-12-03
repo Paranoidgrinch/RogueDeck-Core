@@ -72,6 +72,22 @@ public static class EncounterTriggerRebuild
                 id, Program<ActionStartingTriggeredEffectContext>(data)),
             TriggerEvent.WandCast => TriggeredProgramContextAdapters.WandCast.Define(
                 id, Program<WandCastTriggeredEffectContext>(data)),
+            TriggerEvent.BroomSwept => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data), filters: [new BroomMomentIsTriggerFilter(BroomMoment.Swept)]),
+            TriggerEvent.BucketBroken => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data), filters: [new BroomMomentIsTriggerFilter(BroomMoment.BucketBroken)]),
+            TriggerEvent.BroomAnimated => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data), filters: [new BroomMomentIsTriggerFilter(BroomMoment.Animated)]),
+            TriggerEvent.BroomStruck => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data), filters: [new BroomMomentIsTriggerFilter(BroomMoment.Struck)]),
+            TriggerEvent.Overflow => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data), filters: [new BroomMomentIsTriggerFilter(BroomMoment.Overflow)]),
+            TriggerEvent.SweptOut => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data), filters: [new BroomMomentIsTriggerFilter(BroomMoment.SweptOut)]),
+            TriggerEvent.PuddlesAdded => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data), filters: [new BroomMomentIsTriggerFilter(BroomMoment.PuddlesAdded)]),
+            TriggerEvent.PuddlesRemoved => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data), filters: [new BroomMomentIsTriggerFilter(BroomMoment.PuddlesRemoved)]),
             _ => throw new InvalidOperationException($"Trigger event '{ev}' is not supported for an encounter trigger."),
         };
     }

@@ -104,7 +104,12 @@ public sealed class DealDamageEffectHandler : EffectRequestHandler<DealDamageEff
             }
         }
 
-        BroomEngine.TakeHit(combat, registry, target.Id, hitAtBlock);
+        // A bucket that breaks under an Iron-Bound rule stops the rest of the hit: none of it reaches HP.
+        if (BroomEngine.TakeHit(combat, registry, target.Id, hitAtBlock) && remainingDamage > 0)
+        {
+            blockedDamage += remainingDamage;
+            remainingDamage = 0;
+        }
 
         var healthBeforeDamage = target.Health.Current;
         var newHealth = Math.Max(0, healthBeforeDamage - remainingDamage);

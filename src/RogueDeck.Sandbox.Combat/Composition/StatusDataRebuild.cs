@@ -151,6 +151,38 @@ public static class StatusDataRebuild
                 id, Program<StatusApplicationAmplifiedTriggeredEffectContext>(data),
                 gatingStatus: Gate, filters: Scoped<StatusApplicationAmplifiedTriggeredEffectContext>(c => c.Combat,
                     new StatusApplicationAmplifiedTargetHasStatusTriggerFilter(statusId))),
+            TriggerEvent.BroomSwept => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new BroomMomentIsTriggerFilter(BroomMoment.Swept), .. Scoped<BroomMomentTriggeredEffectContext>(c => c.Combat,
+                    new BroomBearerHasStatusTriggerFilter(statusId))]),
+            TriggerEvent.BucketBroken => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new BroomMomentIsTriggerFilter(BroomMoment.BucketBroken), .. Scoped<BroomMomentTriggeredEffectContext>(c => c.Combat,
+                    new BroomBearerHasStatusTriggerFilter(statusId))]),
+            TriggerEvent.BroomAnimated => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new BroomMomentIsTriggerFilter(BroomMoment.Animated), .. Scoped<BroomMomentTriggeredEffectContext>(c => c.Combat,
+                    new BroomBearerHasStatusTriggerFilter(statusId))]),
+            TriggerEvent.BroomStruck => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new BroomMomentIsTriggerFilter(BroomMoment.Struck), .. Scoped<BroomMomentTriggeredEffectContext>(c => c.Combat,
+                    new BroomBearerHasStatusTriggerFilter(statusId))]),
+            TriggerEvent.Overflow => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new BroomMomentIsTriggerFilter(BroomMoment.Overflow), .. Scoped<BroomMomentTriggeredEffectContext>(c => c.Combat,
+                    new BroomBearerHasStatusTriggerFilter(statusId))]),
+            TriggerEvent.SweptOut => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new BroomMomentIsTriggerFilter(BroomMoment.SweptOut), .. Scoped<BroomMomentTriggeredEffectContext>(c => c.Combat,
+                    new BroomBearerHasStatusTriggerFilter(statusId))]),
+            TriggerEvent.PuddlesAdded => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new BroomMomentIsTriggerFilter(BroomMoment.PuddlesAdded), .. Scoped<BroomMomentTriggeredEffectContext>(c => c.Combat,
+                    new BroomBearerHasStatusTriggerFilter(statusId))]),
+            TriggerEvent.PuddlesRemoved => TriggeredProgramContextAdapters.BroomMoment.Define(
+                id, Program<BroomMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new BroomMomentIsTriggerFilter(BroomMoment.PuddlesRemoved), .. Scoped<BroomMomentTriggeredEffectContext>(c => c.Combat,
+                    new BroomBearerHasStatusTriggerFilter(statusId))]),
             _ => throw new InvalidOperationException($"Trigger event '{ev}' is not supported for a status trigger."),
         };
     }

@@ -35,4 +35,54 @@ public sealed record BroomRules
     // A pile on an enemy that never decays: when its HP is at or below its stacks, it is swept out (BroomSweepings).
     // Checked by the engine, not by the status, because a status never hears its own application.
     public StatusDefinitionId? Sweepings { get; init; }
+
+    // How rites and relics bend these rules: each bend is carried by a status on the bearer (a rite's, or the hidden
+    // one a relic hands out when the fight opens) and counts that status's stacks, times PerStack. A flag bend is on
+    // while its sum is above 0. Read live, so a rite played mid-fight bends the rest of it.
+    public IReadOnlyList<BroomBend> Bends { get; init; } = [];
+}
+
+public sealed record BroomBend(StatusDefinitionId Status, BroomBendKind Kind, int PerStack = 1);
+
+public enum BroomBendKind
+{
+    // Brooms that are animated / made by a split start with this much more Momentum (a split: both halves).
+    AnimateMomentum,
+    SplitMomentum,
+    // A sweep gives this much more Momentum / Puddles. NoSweepMomentum (flag): a sweep gives no Momentum at all.
+    SweepMomentum,
+    NoSweepMomentum,
+    SweepPuddles,
+    // Every new bucket holds this much more water.
+    BucketWater,
+    // Flags on a bucket that a hit overflows: it empties and stays (its broom is not lost); EmptyAddsPuddles adds that
+    // many Puddles as it does; a bucket that breaks stops the rest of the hit.
+    BucketsEmpty,
+    EmptyAddsPuddles,
+    BreakStopsHit,
+    // Flags: buckets sweep too; Block goes into every bucket, not only the front one.
+    BucketsSweep,
+    BlockIntoEveryBucket,
+    // Buckets gain this much Momentum at the end of the bearer's turn.
+    BucketMomentum,
+    // The Overflow: this much more damage to enemies per stack as a multiple (1 = double), and its threshold and
+    // damage moved by this much.
+    OverflowEnemyFactor,
+    OverflowAt,
+    OverflowDamage,
+    // Flags: sweeps hit the enemy with the lowest HP, not the front one; the front broom's strikes hit every enemy;
+    // every broom is Restless.
+    SweepLowestHealth,
+    FrontStrikesAll,
+    AllRestless,
+    // At the end of the bearer's turn, if no broom swept, this many Puddles are removed.
+    DryTurnDrain,
+    // Enemies are swept out at this many more times their Sweepings (1 = twice).
+    SweepOutFactor,
+    // The fight's opening line: the Old Broom with this much more Momentum, Restless (flag); this many more brooms;
+    // this many Puddles.
+    OldBroomMomentum,
+    OldBroomRestless,
+    StartBrooms,
+    StartPuddles,
 }

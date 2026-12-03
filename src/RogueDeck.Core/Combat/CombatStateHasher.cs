@@ -164,7 +164,8 @@ public static class CombatStateHasher
             .Append(" removed=").Append(b.PuddlesRemoved)
             .Append(" tipped=").Append(b.WaterTipped)
             .Append(" overflows=").Append(b.Overflows)
-            .Append(" lost=").Append(b.BroomsLost);
+            .Append(" lost=").Append(b.BroomsLost)
+            .Append(" opened=").Append(b.Opened ? 1 : 0);
         if (!b.Figures.IsDefault)
             foreach (var f in b.Figures)
                 sb.Append(" f").Append(f.Id).Append(':').Append(f.Momentum)

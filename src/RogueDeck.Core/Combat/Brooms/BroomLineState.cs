@@ -50,6 +50,8 @@ public sealed class BroomLineState
 
     // The Old Broom broke and stands up again at the bearer's next turn.
     public bool OldBroomDown { get; internal set; }
+    // The fight's opening bends (relics handed out as the first turn starts) have been laid on the line.
+    public bool Opened { get; internal set; }
     public int NextFigureId { get; internal set; } = 1;
 
     // What the last move left for the card text after it ("deal that much damage").
@@ -87,7 +89,7 @@ public sealed class BroomLineState
     public BroomLineSnapshot Capture(CombatantId owner) => new(
         owner,
         [.. _figures.Select(f => f.Capture())],
-        Puddles, OldBroomDown, NextFigureId, PuddlesRemoved, WaterTipped, Overflows, BroomsLost);
+        Puddles, OldBroomDown, NextFigureId, PuddlesRemoved, WaterTipped, Overflows, BroomsLost, Opened);
 
     public static BroomLineState Restore(BroomLineSnapshot s)
     {
@@ -100,6 +102,7 @@ public sealed class BroomLineState
             WaterTipped = s.WaterTipped,
             Overflows = s.Overflows,
             BroomsLost = s.BroomsLost,
+            Opened = s.Opened,
         };
         if (!s.Figures.IsDefault)
             foreach (var figure in s.Figures)
@@ -120,4 +123,5 @@ public sealed record BroomLineSnapshot(
     int PuddlesRemoved,
     int WaterTipped,
     int Overflows,
-    int BroomsLost);
+    int BroomsLost,
+    bool Opened = false);

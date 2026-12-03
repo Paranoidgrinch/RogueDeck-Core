@@ -1087,6 +1087,8 @@ public static class CombatProgramModel
             "currentResource" => new CombatantCurrentResourceExpression<TContext>(selector, new ResourceId(id)),
             "statusStacks" => new CombatantStatusStacksExpression<TContext>(selector, new StatusDefinitionId(id)),
             "counter" => new CombatantCounterExpression<TContext>(selector, new CounterId(id)),
+            // The source's line of brooms (no selector): "with 4 or more brooms", "if you have a bucket".
+            "broomValue" => new BroomValueExpression<TContext>(Enum.Parse<BroomField>(id)),
             _ => new CombatantCurrentHealthExpression<TContext>(selector), // "currentHealth"
         };
 
@@ -1101,6 +1103,7 @@ public static class CombatProgramModel
             CombatantCurrentResourceExpression<TContext> e when KeyFor(e.Selector) is { } k => (k, "currentResource", e.ResourceId.value),
             CombatantStatusStacksExpression<TContext> e when KeyFor(e.Selector) is { } k => (k, "statusStacks", e.StatusId.value),
             CombatantCounterExpression<TContext> e when KeyFor(e.Selector) is { } k => (k, "counter", e.CounterId.value),
+            BroomValueExpression<TContext> e => ("source", "broomValue", e.Field.ToString()),
             _ => null,
         };
 

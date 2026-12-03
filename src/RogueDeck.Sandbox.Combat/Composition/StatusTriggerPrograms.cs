@@ -68,6 +68,14 @@ public static class StatusTriggerPrograms
             [TriggerEvent.RuleAnnounced] = For<RuleAnnouncedTriggeredEffectContext>(),
             [TriggerEvent.ActionStarting] = For<ActionStartingTriggeredEffectContext>(),
             [TriggerEvent.WandCast] = For<WandCastTriggeredEffectContext>(),
+            [TriggerEvent.BroomSwept] = For<BroomMomentTriggeredEffectContext>(),
+            [TriggerEvent.BucketBroken] = For<BroomMomentTriggeredEffectContext>(),
+            [TriggerEvent.BroomAnimated] = For<BroomMomentTriggeredEffectContext>(),
+            [TriggerEvent.BroomStruck] = For<BroomMomentTriggeredEffectContext>(),
+            [TriggerEvent.Overflow] = For<BroomMomentTriggeredEffectContext>(),
+            [TriggerEvent.SweptOut] = For<BroomMomentTriggeredEffectContext>(),
+            [TriggerEvent.PuddlesAdded] = For<BroomMomentTriggeredEffectContext>(),
+            [TriggerEvent.PuddlesRemoved] = For<BroomMomentTriggeredEffectContext>(),
         };
 
     public static StatusTriggerProgram Get(TriggerEvent ev) => ByEvent[ev];

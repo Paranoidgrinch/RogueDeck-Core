@@ -1,3 +1,4 @@
+using System.Text.Json;
 using RogueDeck.Core.Combat;
 using RogueDeck.Run;
 using RogueDeck.Sandbox.Composition;
@@ -14,7 +15,9 @@ public class BroomTests
 
     private static BroomRules Rules => new()
     {
-        Bearer = Bearer, Doused = new StatusDefinitionId("doused"), Sweepings = new StatusDefinitionId("sweepings"),
+        Bearer = Bearer,
+        Doused = new StatusDefinitionId("doused"),
+        Sweepings = new StatusDefinitionId("sweepings"),
     };
 
     private static CardData Card(string id, int cost, params CombatNodeModel[] program) => new()
@@ -61,6 +64,22 @@ public class BroomTests
             Card("douse", 0, new CombatNodeModel("applyStatus", "eventTarget", CombatAmountSpec.FromConst(1), StatusId: "doused")),
             Card("stand", 1, Broom(BroomMove.BucketEvery)),
             Card("pile", 0, new CombatNodeModel("applyStatus", "eventTarget", CombatAmountSpec.FromConst(97), StatusId: "sweepings")),
+            Card("dust", 0, new CombatNodeModel("applyStatus", "eventTarget", CombatAmountSpec.FromConst(60), StatusId: "sweepings")),
+            Card("hatchet", 0, Broom(BroomMove.SplitHalf)),
+            Card("wehe", 0, Broom(BroomMove.SplitFull)),
+            Card("heavy", 0, Broom(BroomMove.StrikeMultiplied, 3)),
+            Card("give", 0, Broom(BroomMove.GiveFront, 2)),
+            Card("strong", 0, Broom(BroomMove.MoveStrongestFront)),
+            Card("line", 0, Broom(BroomMove.BucketFront, 4, times: 2)),
+            Card("fill", 0, Broom(BroomMove.AnimateFill)),
+            Card("pour", 0, Broom(BroomMove.TipOutEvery),
+                new CombatNodeModel("dealDamage", "allEnemies", new CombatAmountSpec("broomValue", ReadId: "WaterTipped"))),
+            Card("storm", 0, Broom(BroomMove.DustStorm, 2)),
+            Card("door", 0, Broom(BroomMove.SweepOut, 2)),
+            Card("ashes", 0, Broom(BroomMove.DamageBySweepings)),
+            Card("count", 0, CombatNodeModel.Conditional(
+                new CombatConditionSpec("compare", "source", "broomValue", ComparisonOperator.GreaterOrEqual, 2, "Brooms"),
+                Block(9))),
         ];
         return new RunBlueprint(
             [.. deck.Select(id => new CardDefinitionId(id))],
@@ -281,7 +300,9 @@ public class BroomTests
     {
         var keep = new StatusData
         {
-            Id = "standing_stones", NameKey = "Standing Stones", UsesStacks = true,
+            Id = "standing_stones",
+            NameKey = "Standing Stones",
+            UsesStacks = true,
             Tags = [StandardCombatIds.RetainBlockTag.value],
         };
         using var play = Start(Apprentice(Nine("pail"), bite: 1, statuses: [keep], heroStatuses: ["standing_stones"]));
@@ -327,5 +348,211 @@ public class BroomTests
         // The only enemy is gone, so the fight is won and over (the hero still stands at full health).
         Assert.Null(play.Session!.Error);
         Assert.Null(driver.Current);
+    }
+
+
+    // ── what the full card pool asks of the line (zauberlehrling_master.md v0.4) ─────────────────────────
+
+    private static StatusData BendStatus(string id) =>
+        new() { Id = id, NameKey = id, UsesStacks = true, StackingBehavior = StatusStackingBehavior.MergeWithExistingInstance };
+
+    private static RunBlueprint Bent(string[] deck, int bite, params (string Status, BroomBendKind Kind, int PerStack)[] bends) =>
+        Apprentice(deck, bite,
+            statuses: bends.Select(b => b.Status).Distinct().Select(BendStatus),
+            heroStatuses: bends.Select(b => b.Status).Distinct(),
+            rules: Rules with { Bends = [.. bends.Select(b => new BroomBend(new StatusDefinitionId(b.Status), b.Kind, b.PerStack))] });
+
+    [Fact]
+    public void The_hatchet_halves_the_front_broom_and_wehe_keeps_both_whole()
+    {
+        using var play = Start(Apprentice(["soap", "hatchet", "wehe", "shoo", "shoo"]));
+        Play(play, "soap");
+        Play(play, "hatchet");
+        var line = Line(play);
+        // 3 split: the front keeps 2, the new half (right behind it) has 1 and is Soaked too.
+        Assert.Equal((2, 1), (line.Figures[0].Momentum, line.Figures[1].Momentum));
+        Assert.True(line.Figures[1].Soaked);
+        Assert.False(line.Figures[1].IsOld);
+        Play(play, "wehe");
+        line = Line(play);
+        Assert.Equal([2, 2, 1], line.Figures.Select(f => f.Momentum));
+    }
+
+    [Fact]
+    public void Strikes_can_be_multiplied_chained_and_reach_every_enemy_with_sweepings()
+    {
+        using var play = Start(Apprentice(["heavy", "walle", "storm", "ashes", "shoo"]));
+        Play(play, "heavy");
+        Assert.Equal(200 - 9, DummyHp(play));
+        Play(play, "walle");
+        Play(play, "storm");
+        // The Old Broom (3) and the new one (2) each struck, each strike applying 2 Sweepings.
+        Assert.Equal(200 - 9 - 5, DummyHp(play));
+        Assert.Equal(4, State(play).GetCombatant(Dummy(play)).Statuses.Where(st => st.DefinitionId.value == "sweepings").Sum(st => st.Stacks));
+        Play(play, "ashes");
+        Assert.Equal(200 - 9 - 5 - 4, DummyHp(play));
+    }
+
+    [Fact]
+    public void Momentum_moves_forward_and_the_strongest_broom_steps_up()
+    {
+        using var play = Start(Apprentice(["walle", "walle", "give", "strong", "fill"]));
+        Play(play, "walle");
+        Play(play, "walle");
+        Play(play, "give");
+        var line = Line(play);
+        // Each of the two new brooms (2) gives 2 to the Old Broom (3).
+        Assert.Equal([7, 0, 0], line.Figures.Select(f => f.Momentum));
+        Play(play, "fill");
+        Assert.Equal(5, Line(play).Count);
+        Play(play, "strong");
+        Assert.Equal(7, Line(play).Front!.Momentum);
+    }
+
+    [Fact]
+    public void Two_front_buckets_tipped_out_together_throw_their_water()
+    {
+        using var play = Start(Apprentice(["walle", "line", "pour", "count", "count"]));
+        Play(play, "walle");
+        Play(play, "line");
+        var line = Line(play);
+        Assert.Equal((7, 6), (line.Figures[0].Water, line.Figures[1].Water));
+        Assert.Equal(13, HeroBlock(play));
+        Play(play, "pour");
+        Assert.Equal(200 - 13, DummyHp(play));
+        Assert.Equal(0, HeroBlock(play));
+        Assert.All(Line(play).Figures, f => Assert.False(f.IsBucket));
+        // "With 2 or more brooms": the condition reads the line.
+        Play(play, "count");
+        Assert.Equal(9 + 3, HeroBlock(play));
+    }
+
+    [Fact]
+    public void Out_the_door_sweeps_out_at_twice_the_pile()
+    {
+        using var play = Start(Apprentice(["dust", "door", "shoo", "shoo", "shoo"]));
+        Play(play, "dust");
+        Play(play, "shoo");
+        Play(play, "shoo");
+        Play(play, "shoo");
+        Assert.Equal(200 - 18, DummyHp(play));
+        // 182 HP is more than twice a pile of 60: it stands.
+        Play(play, "door");
+        Assert.NotNull(play.CombatDriver!.Current);
+    }
+
+    [Fact]
+    public void Out_the_door_sweeps_out_an_enemy_at_most_twice_its_pile()
+    {
+        using var play = Start(Apprentice(["pile", "door", "shoo", "shoo", "shoo"]));
+        Play(play, "pile");
+        Play(play, "shoo");
+        // 194 HP, 97 Sweepings: at most twice the pile.
+        Play(play, "door");
+        Assert.Null(play.CombatDriver!.Current);
+    }
+
+    [Fact]
+    public void Bends_change_new_brooms_sweeps_and_the_overflow()
+    {
+        using var play = Start(Bent(["walle", "flood", "pail", "pail", "pail"], bite: 1,
+            ("bristles", BroomBendKind.AnimateMomentum, 2),
+            ("pump", BroomBendKind.SweepMomentum, 1),
+            ("barrel", BroomBendKind.OverflowAt, 5),
+            ("deluge", BroomBendKind.OverflowEnemyFactor, 1)));
+        Play(play, "walle");
+        Assert.Equal(4, Line(play).Figures[1].Momentum);
+        Play(play, "flood");
+        play.CombatDriver!.EndTurn();
+        var line = Line(play);
+        // Two sweeps: 3 + 4 damage, each broom up by 2; 11 Puddles is below the bent threshold of 15.
+        Assert.Equal(200 - 7, DummyHp(play));
+        Assert.Equal((5, 6), (line.Figures[0].Momentum, line.Figures[1].Momentum));
+        Assert.Equal(11, line.Puddles);
+        Assert.Equal(0, line.Overflows);
+    }
+
+    [Fact]
+    public void An_iron_bound_bucket_that_breaks_stops_the_whole_hit()
+    {
+        using var play = Start(Bent(Nine("pail"), bite: 30, ("iron", BroomBendKind.BreakStopsHit, 1)));
+        Play(play, "pail");
+        play.CombatDriver!.EndTurn();
+        Assert.Equal(72, HeroHp(play));
+        Assert.True(Line(play).Figures[0].IsOld);
+    }
+
+    [Fact]
+    public void Hooped_buckets_empty_instead_of_breaking_and_lead_adds_puddles()
+    {
+        using var play = Start(Bent(Nine("pail"), bite: 10, ("lead", BroomBendKind.EmptyAddsPuddles, 3)));
+        Play(play, "pail");
+        play.CombatDriver!.EndTurn();
+        var line = Line(play);
+        Assert.Equal(70, HeroHp(play));
+        Assert.Equal(0, line.BroomsLost);
+        Assert.Single(line.Figures);
+        Assert.Equal(3, line.Figures[0].Momentum);
+        Assert.Equal(3, line.Puddles);
+    }
+
+    [Fact]
+    public void Copper_bottoms_pour_block_into_every_bucket()
+    {
+        using var play = Start(Bent(["walle", "stand", "pail", "pail", "pail"], bite: 1,
+            ("copper", BroomBendKind.BlockIntoEveryBucket, 1)));
+        Play(play, "walle");
+        Play(play, "stand");
+        Play(play, "pail");
+        var line = Line(play);
+        Assert.Equal((3 + 5, 2 + 5), (line.Figures[0].Water, line.Figures[1].Water));
+        Assert.Equal(15, HeroBlock(play));
+    }
+
+    [Fact]
+    public void Relics_set_the_opening_line()
+    {
+        using var play = Start(Bent(Nine("shoo"), bite: 1,
+            ("binding", BroomBendKind.OldBroomMomentum, 2), ("binding", BroomBendKind.OldBroomRestless, 1),
+            ("copper", BroomBendKind.StartBrooms, 2), ("copper", BroomBendKind.StartPuddles, 5)));
+        var line = Line(play);
+        Assert.Equal(3, line.Count);
+        // 3 + 2, Restless: it already swept once as the first turn started (+1 Momentum, +1 Puddle).
+        Assert.Equal(6, line.Figures[0].Momentum);
+        Assert.True(line.Figures[0].Restless);
+        Assert.Equal(5 + 1, line.Puddles);
+    }
+
+    // A rule that hears the line: "whenever a broom strikes, apply 1 Sweepings to the enemy struck".
+    [Fact]
+    public void A_status_hears_every_strike_and_the_overflow()
+    {
+        var program = new EffectProgram<BroomMomentTriggeredEffectContext>(
+            new ApplyStatusNode<BroomMomentTriggeredEffectContext>(
+                CombatantTargetSelectors.EventTarget, new StatusDefinitionId("sweepings"),
+                new ConstantExpression<BroomMomentTriggeredEffectContext>(1)));
+        var heal = new EffectProgram<BroomMomentTriggeredEffectContext>(
+            new HealNode<BroomMomentTriggeredEffectContext>(
+                CombatantTargetSelectors.Source, new EventAmountExpression<BroomMomentTriggeredEffectContext>()));
+        var dustpan = BendStatus("dustpan") with
+        {
+            Triggers =
+            [
+                new(nameof(TriggerEvent.BroomStruck), JsonSerializer.SerializeToElement(program, CombatJson.CreateOptions<BroomMomentTriggeredEffectContext>())),
+                new(nameof(TriggerEvent.Overflow), JsonSerializer.SerializeToElement(heal, CombatJson.CreateOptions<BroomMomentTriggeredEffectContext>())),
+            ],
+        };
+        using var play = Start(Apprentice(["walle", "beat", "flood", "flood", "flood"], bite: 1,
+            statuses: [dustpan], heroStatuses: ["dustpan"]));
+        Play(play, "walle");
+        Play(play, "beat");
+        int Pile() => State(play).GetCombatant(Dummy(play)).Statuses.Where(st => st.DefinitionId.value == "sweepings").Sum(st => st.Stacks);
+        Assert.Equal(2, Pile());
+        Play(play, "flood");
+        play.CombatDriver!.EndTurn();
+        // Two sweeps (two more strikes); the second Puddle brought the Overflow: 10 to him, healed back by the rule.
+        Assert.Equal(4, Pile());
+        Assert.Equal(1, Line(play).Overflows);
+        Assert.Equal(72 - 1, HeroHp(play));
     }
 }

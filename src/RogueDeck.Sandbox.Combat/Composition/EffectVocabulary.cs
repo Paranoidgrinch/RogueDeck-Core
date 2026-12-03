@@ -75,4 +75,15 @@ public enum TriggerEvent
     // for the whole hand, after the cards are in the discard pile. The event amount is how many cards went. Not a
     // CardMovedToZone: that trigger means a card an effect moved, and the turn-end discard is not one.
     HandDiscarded,
+    // The bearer's line of brooms (the Sorcerer's Apprentice): a broom swept / a bucket broke / a broom was animated /
+    // a broom struck an enemy (the event target; amount = the strike) / the Overflow came (amount = its damage) / an
+    // opposing enemy was swept out (the event target) / Puddles came in / went out (amount = how many).
+    BroomSwept,
+    BucketBroken,
+    BroomAnimated,
+    BroomStruck,
+    Overflow,
+    SweptOut,
+    PuddlesAdded,
+    PuddlesRemoved,
 }

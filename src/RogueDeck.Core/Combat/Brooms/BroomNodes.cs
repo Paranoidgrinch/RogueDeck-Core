@@ -32,6 +32,31 @@ public enum BroomMove
     TipOutFront,
     // The Overflow comes now.
     Overflow,
+    // The front broom splits in two: halves (the front keeps the larger) / both keeping its full Momentum.
+    SplitHalf,
+    SplitFull,
+    // Every broom is Soaked.
+    SoakEvery,
+    // The broom with the most Momentum moves to the front (the first of equals).
+    MoveStrongestFront,
+    // The front broom strikes the card's target for its Momentum times Amount (at least 1), Times times.
+    StrikeMultiplied,
+    // Every broom but the front one gives up to Amount Momentum to the front broom.
+    GiveFront,
+    // The Times front brooms become buckets, each holding Amount more.
+    BucketFront,
+    // New brooms until the line is full, each with the new-broom Momentum + Amount.
+    AnimateFill,
+    // Every bucket tips out (their water together kept, as TipOutFront keeps one).
+    TipOutEvery,
+    // The front broom strikes the card's target, Amount more; a kill sends the strike on to the next enemy, and so on.
+    StrikeChain,
+    // Every broom strikes every enemy, and each strike applies Amount Sweepings.
+    DustStorm,
+    // The card's target is swept out if its HP is at most Amount times its Sweepings.
+    SweepOut,
+    // Every enemy takes damage equal to its own Sweepings.
+    DamageBySweepings,
 }
 
 public interface IBroomNodeCore : IEffectNode
@@ -101,8 +126,23 @@ internal sealed class BroomNodeExecutor : IEffectNodeExecutor
                 return;
             case BroomMove.StrikeAll when line.Front is { } front:
                 BroomEngine.Swings(combat, rules, bearer,
-                    [.. Enumerable.Range(0, times).SelectMany(_ => BroomEngine.Opponents(combat, bearer)
-                        .Select(enemy => new BroomEngine.Swing(front.Id, enemy.Id, amount, false)))],
+                    [.. Enumerable.Repeat(new BroomEngine.Swing(front.Id, null, amount, false, All: true), times)],
+                    card, ctx.EffectChain, Done);
+                return;
+            case BroomMove.StrikeMultiplied when line.Front is { } front:
+                BroomEngine.Swings(combat, rules, bearer,
+                    [.. Enumerable.Repeat(new BroomEngine.Swing(front.Id, aim, 0, false, Factor: Math.Max(1, amount)), times)],
+                    card, ctx.EffectChain, Done);
+                return;
+            case BroomMove.StrikeChain when line.Front is { } front:
+                BroomEngine.Swings(combat, rules, bearer,
+                    [.. Enumerable.Repeat(new BroomEngine.Swing(front.Id, aim, amount, false, Chain: true), times)],
+                    card, ctx.EffectChain, Done);
+                return;
+            case BroomMove.DustStorm:
+                BroomEngine.Swings(combat, rules, bearer,
+                    [.. line.Figures.SelectMany(f => Enumerable.Repeat(
+                        new BroomEngine.Swing(f.Id, null, 0, false, All: true, Sweepings: Math.Max(0, amount)), times))],
                     card, ctx.EffectChain, Done);
                 return;
             case BroomMove.Sweep:
@@ -110,7 +150,49 @@ internal sealed class BroomNodeExecutor : IEffectNodeExecutor
                 return;
             case BroomMove.Animate:
                 for (var i = 0; i < times; i++)
-                    BroomEngine.Animate(combat, rules, bearer, line, rules.NewBroomMomentum + amount);
+                    BroomEngine.Animate(combat, rules, bearer, line, amount);
+                break;
+            case BroomMove.AnimateFill:
+                while (line.Count < rules.MaxBrooms)
+                    BroomEngine.Animate(combat, rules, bearer, line, amount);
+                break;
+            case BroomMove.SplitHalf:
+            case BroomMove.SplitFull:
+                for (var i = 0; i < times; i++)
+                    BroomEngine.Split(combat, rules, bearer, line, broomNode.Move == BroomMove.SplitFull);
+                break;
+            case BroomMove.SoakEvery:
+                foreach (var f in line.Figures)
+                    f.Soaked = true;
+                break;
+            case BroomMove.MoveStrongestFront when line.Count > 0:
+                line.MoveToFront(line.Figures.OrderByDescending(f => f.Momentum).First());
+                break;
+            case BroomMove.GiveFront when line.Front is { } front:
+                foreach (var f in line.Figures.Skip(1))
+                {
+                    var given = Math.Min(Math.Max(0, amount), f.Momentum);
+                    f.Momentum -= given;
+                    front.Momentum += given;
+                }
+                break;
+            case BroomMove.BucketFront:
+                foreach (var f in line.Figures.Take(times).ToList())
+                    BroomEngine.MakeBucket(combat, rules, bearer, f, amount);
+                break;
+            case BroomMove.TipOutEvery:
+                BroomEngine.TipOut(combat, bearer, line, [.. line.Figures.Where(f => f.IsBucket)]);
+                break;
+            case BroomMove.SweepOut when aim is { } swept:
+                BroomSweepings.Check(combat, registry!, swept, Math.Max(1, amount));
+                break;
+            case BroomMove.DamageBySweepings when rules.Sweepings is { } sweepings:
+                foreach (var enemy in BroomEngine.Opponents(combat, bearer).ToList())
+                {
+                    var pile = enemy.Statuses.Where(st => st.DefinitionId == sweepings).Sum(st => st.Stacks);
+                    if (pile > 0)
+                        combat.EnqueueEffect(new DealDamageEffectRequest(enemy.Id, pile, bearer, card));
+                }
                 break;
             case BroomMove.MomentumFront when line.Front is { } front:
                 front.Momentum = Math.Max(0, front.Momentum + amount);
@@ -131,19 +213,16 @@ internal sealed class BroomNodeExecutor : IEffectNodeExecutor
                 break;
             case BroomMove.BucketEvery:
                 foreach (var f in line.Figures)
-                    BroomEngine.MakeBucket(combat, bearer, f, amount);
+                    BroomEngine.MakeBucket(combat, rules, bearer, f, amount);
                 break;
             case BroomMove.Puddles:
                 BroomEngine.AddPuddles(combat, rules, bearer, line, amount);
                 break;
             case BroomMove.RemoveAllPuddles:
-                BroomEngine.RemoveAllPuddles(line);
+                BroomEngine.RemoveAllPuddles(combat, bearer, line);
                 break;
             case BroomMove.TipOutFront:
-                if (line.FrontBucket is { } bucket)
-                    BroomEngine.TipOut(combat, bearer, line, bucket);
-                else
-                    line.WaterTipped = 0;
+                BroomEngine.TipOut(combat, bearer, line, line.FrontBucket is { } bucket ? [bucket] : []);
                 break;
             case BroomMove.Overflow:
                 BroomEngine.Overflow(combat, rules, bearer, line);

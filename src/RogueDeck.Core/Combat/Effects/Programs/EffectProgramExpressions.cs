@@ -997,6 +997,9 @@ public sealed class EventAmountExpression<TContext> : ICombatExpression<TContext
             // A hand discard reports how many cards went — counted off the event, not off the resolved cards, so
             // a card that has moved on again since is still one that was discarded.
             HandDiscardedTriggeredEffectContext discarded => discarded.CombatEvent.CardInstanceIds.Count,
+            // A broom moment reports its own number: a strike's damage, the Puddles that came or went, the
+            // Overflow's damage, the pile an enemy was swept out under.
+            BroomMomentTriggeredEffectContext broom => broom.CombatEvent.Amount,
             _ => 0,
         };
 }

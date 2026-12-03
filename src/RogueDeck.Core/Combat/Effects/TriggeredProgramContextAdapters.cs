@@ -155,6 +155,15 @@ public static class TriggeredProgramContextAdapters
             },
             WandCastTriggeredEffectTargetResolver.CreateActionBuildContext);
 
+    public static readonly TriggeredProgramAdapter<BroomMomentCombatEvent, BroomMomentTriggeredEffectContext>
+        BroomMoment = new(
+            (combat, registry, e) =>
+            {
+                if (!combat.TryGetCombatant(e.BearerId, out var bearer)) return null;
+                return new BroomMomentTriggeredEffectContext(combat, registry, e, bearer!);
+            },
+            BroomMomentTriggeredEffectTargetResolver.CreateActionBuildContext);
+
     public static readonly TriggeredProgramAdapter<ActionResolvedCombatEvent, ActionResolvedTriggeredEffectContext>
         ActionResolved = new(
             (combat, registry, e) =>
