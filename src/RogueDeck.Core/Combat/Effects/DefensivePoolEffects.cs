@@ -317,7 +317,13 @@ public sealed class ClearBlockOnTurnStartedHandler
             if (!poolDef.ClearsOnOwnerTurnStart)
                 continue;
             if (!combatant.DefensivePools.TryGetValue(poolDef.Id, out var pool) || pool.Current <= 0)
+            {
+                // Nothing to clear — but a broom bearer's EMPTY buckets (drained to nothing, or emptied instead
+                // of breaking) still tip out and stand up as brooms, as the clear would have done.
+                if (!retains && poolDef.Id == StandardCombatIds.BlockDefensivePool)
+                    BroomEngine.TipOutAll(combat, combatEvent.CombatantId);
                 continue;
+            }
 
             if (retains)
             {

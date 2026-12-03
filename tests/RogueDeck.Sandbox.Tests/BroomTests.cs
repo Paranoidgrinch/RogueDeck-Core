@@ -211,7 +211,7 @@ public class BroomTests
         Assert.Equal(0, line.BroomsLost);
     }
 
-    // An exact hit empties a bucket but does not break it.
+    // An exact hit empties a bucket but does not break it; the empty bucket still stands up at his turn start.
     [Fact]
     public void A_hit_exactly_the_size_of_the_bucket_empties_it_without_breaking()
     {
@@ -222,6 +222,9 @@ public class BroomTests
         Assert.Equal(72, HeroHp(play));
         Assert.Single(line.Figures);
         Assert.Equal(3, line.Figures[0].Momentum);
+        // Emptied to nothing, it still tips out at his turn start and stands up as a broom (audit 2026-12-03:
+        // with no Block left to clear, the empty bucket used to stay a bucket for good).
+        Assert.False(line.Figures[0].IsBucket);
     }
 
     // Every broom standing still: two buckets; a hit drains the front one, breaks it, and pours the rest into the next.
