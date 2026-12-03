@@ -130,6 +130,31 @@ public class CardInZoneExpressionTests
         Assert.Equal(other, chosen.Evaluate(MakeContext(combat), combat));
     }
 
+    // Dispatch (bnb, 2026-12-03): "return a Deed from your discard pile" offered every kind of card that was not
+    // a Working, Junk and an unplayed Rite included. A choice may also say the one kind it offers.
+    [Fact]
+    public void A_chosen_card_can_offer_only_one_kind_of_card()
+    {
+        var builder = CombatTestFactory.CreateStandardBuilder();
+        builder.RegisterCard(new CardDefinitionBuilder(
+            new CardDefinitionId("a_deed"), new PackageId("test"), "deed.n", "deed.d")
+        {
+            Tags = { new TagId("deed") },
+        });
+        var combat = CombatTestFactory.CreateCombatWithHeroAndGoblin();
+        combat.DefinitionRegistry = builder.Build();
+        AddCard(combat, "junk", CardZone.DiscardPile);
+        var deed = AddCard(combat, "deed", CardZone.DiscardPile, "a_deed");
+        combat.SetCardChooser(new PicksFirst());
+
+        var chosen = new ChosenCardInZoneExpression<Ctx>(
+            CardZone.DiscardPile, "return a Deed", requireTag: new TagId("deed"));
+
+        Assert.Equal(deed, chosen.Evaluate(MakeContext(combat), combat));
+        combat.GetCardZones(HeroId).MoveCardToZone(deed, CardZone.Hand);
+        Assert.Null(chosen.Evaluate(MakeContext(combat), combat));
+    }
+
     // Borrowed Candle (bnb, 2026-11-02): "put a card from your hand on top of your draw pile" offered the Candle
     // itself, and the Candle put back was never exhausted.
     [Fact]

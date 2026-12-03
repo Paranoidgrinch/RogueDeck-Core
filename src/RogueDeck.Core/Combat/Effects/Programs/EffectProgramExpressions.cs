@@ -1919,13 +1919,21 @@ public sealed class ChosenCardInZoneExpression<TContext>
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? Top { get; }
 
+    // Only cards whose definition carries this tag are offered — "return a Deed", when the zone may also hold
+    // cards of other kinds. Null offers every kind.
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public TagId? RequireTag { get; }
+
     public ChosenCardInZoneExpression(
-        CardZone zone, string purpose = "choose a card", TagId? excludeTag = null, int? top = null)
+        CardZone zone, string purpose = "choose a card", TagId? excludeTag = null, int? top = null,
+        TagId? requireTag = null)
     {
         Zone = zone;
         Purpose = purpose;
         ExcludeTag = excludeTag;
         Top = top;
+        RequireTag = requireTag;
     }
 
     public CardInstanceId? Evaluate(EffectExecutionContext<TContext> context, CombatState combat)
@@ -1945,6 +1953,10 @@ public sealed class ChosenCardInZoneExpression<TContext>
             cards = cards.Where(card =>
                 !registry.CardDefinitions.TryGetValue(card.DefinitionId, out var definition)
                 || !definition.Tags.Contains(excluded)).ToList();
+        if (RequireTag is { } required && combat.DefinitionRegistry is { } known)
+            cards = cards.Where(card =>
+                known.CardDefinitions.TryGetValue(card.DefinitionId, out var definition)
+                && definition.Tags.Contains(required)).ToList();
         if (cards.Count == 0)
             return null;
 
