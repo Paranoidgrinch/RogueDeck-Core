@@ -272,11 +272,13 @@ internal static class BroomEngine
             $"Broom {front.Id} of '{bearerId}' was split: {front.Momentum} and {twin.Momentum}.");
     }
 
-    // The living combatants opposing the bearer, front first.
+    // The living combatants opposing the bearer, front first. A body already at 0 HP is no longer one: its downing is
+    // still queued, and a strike heard in between (a broom animated by the sweep-out that killed it) would hit it for
+    // nothing instead of the next enemy.
     internal static IEnumerable<CombatantState> Opponents(CombatState combat, CombatantId bearerId)
     {
         var team = combat.GetCombatant(bearerId).TeamId;
-        return combat.Combatants.Where(c => c.IsAlive && c.TeamId != team);
+        return combat.Combatants.Where(c => c.IsAlive && c.Health.Current > 0 && c.TeamId != team);
     }
 
     // ── Puddles and the Overflow ────────────────────────────────────────────────────────────────────────
@@ -467,7 +469,9 @@ public sealed class BroomTurnStartedHandler : CombatEventHandler<TurnStartedComb
         if (BroomEngine.RulesFor(registry, combat, e.CombatantId) is not { } rules
             || BroomEngine.LineOf(combat, registry, e.CombatantId) is not { } line)
             return;
-        if (line.OldBroomDown)
+        // The Old Broom is never lost, but it never makes a sixth either: in a full line (its bucket broke during his
+        // own turn and he animated to 5 after) it waits for the first turn start with room.
+        if (line.OldBroomDown && line.Count < rules.MaxBrooms)
         {
             line.OldBroomDown = false;
             line.Add(rules.OldBroomReturnMomentum, isOld: true, at: 0);

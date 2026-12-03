@@ -72,6 +72,7 @@ public class BroomTests
             Card("strong", 0, Broom(BroomMove.MoveStrongestFront)),
             Card("line", 0, Broom(BroomMove.BucketFront, 4, times: 2)),
             Card("fill", 0, Broom(BroomMove.AnimateFill)),
+            Card("hurt", 0, new CombatNodeModel("dealDamage", "source", CombatAmountSpec.FromConst(20))),
             Card("pour", 0, Broom(BroomMove.TipOutEvery),
                 new CombatNodeModel("dealDamage", "allEnemies", new CombatAmountSpec("broomValue", ReadId: "WaterTipped"))),
             Card("storm", 0, Broom(BroomMove.DustStorm, 2)),
@@ -209,6 +210,28 @@ public class BroomTests
         Assert.Equal(1, line.Figures[0].Momentum);
         Assert.Equal(3, line.Figures[1].Momentum);
         Assert.Equal(0, line.BroomsLost);
+    }
+
+    // The Old Broom's bucket broken during his own turn, then the line filled to 5: it never makes a sixth broom. It
+    // waits, still down, for a turn start with room (audit 2026-12-03).
+    [Fact]
+    public void The_old_broom_waits_for_room_and_never_makes_a_sixth_broom()
+    {
+        using var play = Start(Apprentice(["pail", "hurt", "fill", "shoo", "shoo"]));
+        Play(play, "pail");
+        Play(play, "hurt");
+        var line = Line(play);
+        Assert.True(line.OldBroomDown);
+        Assert.Empty(line.Figures);
+        Play(play, "fill");
+        Assert.Equal(5, Line(play).Count);
+
+        play.CombatDriver!.EndTurn();
+        Assert.Null(play.Session!.Error);
+        line = Line(play);
+        Assert.Equal(5, line.Count);
+        Assert.DoesNotContain(line.Figures, f => f.IsOld);
+        Assert.True(line.OldBroomDown);
     }
 
     // An exact hit empties a bucket but does not break it; the empty bucket still stands up at his turn start.
