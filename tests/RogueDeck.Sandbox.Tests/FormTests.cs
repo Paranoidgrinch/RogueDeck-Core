@@ -264,11 +264,11 @@ public class FormTests
         Play(play, "cut");
         Assert.Equal(1, Desk(play).Stamps);
         EndTurn(play);
-        // Turn two: tomorrow's (none) moved up, and the pile — holding only the form sent back — gave tomorrow's.
-        Assert.Null(Desk(play).TodayId);
-        Assert.NotNull(Desk(play).TomorrowId);
+        // Turn two: no tomorrow's form was waiting, so today's comes from the pile — the form sent back, unstamped.
+        Assert.NotNull(Desk(play).TodayId);
+        Assert.Null(Desk(play).TomorrowId);
         Assert.Equal(0, Desk(play).Stamps);
-        Assert.Equal(0, Zones(play).GetCard(Desk(play).TomorrowId!.Value).GetMarkCounter(new CounterId("form_kept_stamps")));
+        Assert.Equal(0, Zones(play).GetCard(Desk(play).TodayId!.Value).GetMarkCounter(new CounterId("form_kept_stamps")));
     }
 
     [Fact]

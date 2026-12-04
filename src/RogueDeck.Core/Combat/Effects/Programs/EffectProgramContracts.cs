@@ -149,6 +149,10 @@ public interface IForEachCardInZoneNodeCore : IEffectNode
     // possible; finding the marked ones is what this adds, and every rule that answers a mark needs it.
     TagId? MarkFilter { get; }
 
+    // Leave out the card whose play is running this program ("archive the rest of your hand": a played card is still
+    // in the hand while its program runs).
+    bool SkipPlaying { get; }
+
     int? TakeFirst { get; }
     IEffectNode Body { get; }
     int MaxIterations { get; }

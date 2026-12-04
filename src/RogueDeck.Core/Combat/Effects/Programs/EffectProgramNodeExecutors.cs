@@ -460,6 +460,8 @@ internal sealed class ForEachCardInZoneNodeExecutor : IEffectNodeExecutor
         // The mark is on the INSTANCE, so this asks the copy, not its kind.
         if (typed.MarkFilter is { } mark)
             cards = cards.Where(c => c.Marks.Contains(mark));
+        if (typed.SkipPlaying && ctx is EffectExecutionContext<CardPlayContext> { SourceContext.CardInstanceId: { } playing })
+            cards = cards.Where(c => c.Id != playing);
         var matches = cards.Select(c => c.Id);
         if (typed.TakeFirst is { } takeFirst)
             matches = matches.Take(takeFirst);

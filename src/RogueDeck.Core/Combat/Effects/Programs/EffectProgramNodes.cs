@@ -298,6 +298,9 @@ public sealed class ForEachCardInZoneNode<TContext> : IForEachCardInZoneNodeCore
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public TagId? MarkFilter { get; }
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SkipPlaying { get; }
     public int? TakeFirst { get; }
     public IEffectNode<TContext> Body { get; }
     public int MaxIterations { get; }
@@ -318,7 +321,8 @@ public sealed class ForEachCardInZoneNode<TContext> : IForEachCardInZoneNodeCore
         int maxIterations = DefaultMaxIterations,
         TagId? tagFilter = null,
         int? takeFirst = null,
-        TagId? markFilter = null)
+        TagId? markFilter = null,
+        bool skipPlaying = false)
     {
         ArgumentNullException.ThrowIfNull(ownerSelector);
         ArgumentNullException.ThrowIfNull(body);
@@ -338,6 +342,7 @@ public sealed class ForEachCardInZoneNode<TContext> : IForEachCardInZoneNodeCore
         DefinitionFilter = definitionFilter;
         TagFilter = tagFilter;
         MarkFilter = markFilter;
+        SkipPlaying = skipPlaying;
         TakeFirst = takeFirst;
         MaxIterations = maxIterations;
     }

@@ -16,16 +16,24 @@ public enum FormMove
 public interface IFormNodeCore : IEffectNode
 {
     FormMove Move { get; }
+    ICombatantTargetSelector? Keeper { get; }
 }
 
+// Keeper: whose desk (null ⇒ the program's source). A rule run from an enemy's seat — its Seal becoming Ratified at
+// the player's desk — names the keeper instead.
 public sealed class FormNode<TContext> : IFormNodeCore, IEffectNode<TContext>
     where TContext : class
 {
     public FormMove Move { get; }
+    public ICombatantTargetSelector? Keeper { get; }
 
     public IReadOnlyList<IEffectNode<TContext>> Children => [];
 
-    public FormNode(FormMove move) => Move = move;
+    public FormNode(FormMove move, ICombatantTargetSelector? keeper = null)
+    {
+        Move = move;
+        Keeper = keeper;
+    }
 
     public IEnumerable<IResultKeyConsumer> GetExpressionConsumers() => [];
 }
@@ -36,24 +44,26 @@ internal sealed class FormNodeExecutor : IEffectNodeExecutor
         Action<CombatState>? onComplete, Action<IEffectNode, CombatState, Action<CombatState>?> dispatch)
     {
         var formNode = (IFormNodeCore)node;
-        if (combat.DefinitionRegistry is { } registry && ctx.BuildContext.Source.SourceCombatantId is { } keeper)
-        {
-            switch (formNode.Move)
-            {
-                case FormMove.StampNext:
-                    FormEngine.StampNext(combat, registry, keeper);
-                    break;
-                case FormMove.ApproveToday:
-                    FormEngine.ApproveToday(combat, registry, keeper);
-                    break;
-                case FormMove.Swap:
-                    FormEngine.Swap(combat, registry, keeper);
-                    break;
-                case FormMove.AdvanceNow:
-                    FormEngine.AdvanceNow(combat, registry, keeper);
-                    break;
-            }
-        }
+        var keepers = formNode.Keeper is { } selector
+            ? selector.ResolveTargetsTraced(ctx, combat).ToList()
+            : ctx.BuildContext.Source.SourceCombatantId is { } source ? [source] : [];
+        if (combat.DefinitionRegistry is { } registry)
+            foreach (var keeper in keepers)
+                switch (formNode.Move)
+                {
+                    case FormMove.StampNext:
+                        FormEngine.StampNext(combat, registry, keeper);
+                        break;
+                    case FormMove.ApproveToday:
+                        FormEngine.ApproveToday(combat, registry, keeper);
+                        break;
+                    case FormMove.Swap:
+                        FormEngine.Swap(combat, registry, keeper);
+                        break;
+                    case FormMove.AdvanceNow:
+                        FormEngine.AdvanceNow(combat, registry, keeper);
+                        break;
+                }
         if (onComplete is not null)
             combat.EnqueueContinuation(onComplete);
     }

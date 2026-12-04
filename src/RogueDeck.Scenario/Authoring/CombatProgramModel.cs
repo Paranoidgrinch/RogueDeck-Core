@@ -266,7 +266,9 @@ public sealed record CombatNodeModel(
     string BroomMove = "",
     int Times = 0,
     // form: which desk move (FormMove by name). "" canonically for every other kind.
-    string FormMove = "")
+    string FormMove = "",
+    // forEachCardInZone: leave out the card whose play runs the program. false canonically for other kinds.
+    bool SkipPlaying = false)
 {
     public CombatAmountSpec AmountOrDefault => Amount ?? CombatAmountSpec.FromConst(3);
     // The primary / secondary target selectors assembled from their key + parameterization.
@@ -301,9 +303,9 @@ public sealed record CombatNodeModel(
     // for each card in the owner's zone (optional definition filter in ToDefinition, optional tag filter in
     // ToTag, optional first-N limit in TakeFirst) → run the body once per card.
     public static CombatNodeModel ForEachCard(string selectorKey, CardZone zone, CombatNodeModel body,
-        string filter = "", string tag = "", int? takeFirst = null, string mark = "") =>
+        string filter = "", string tag = "", int? takeFirst = null, string mark = "", bool skipPlaying = false) =>
         new("forEachCardInZone", SelectorKey: selectorKey, Children: new[] { body }, FromZone: zone,
-            ToDefinition: filter, ToTag: tag, TakeFirst: takeFirst, MarkFilter: mark);
+            ToDefinition: filter, ToTag: tag, TakeFirst: takeFirst, MarkFilter: mark, SkipPlaying: skipPlaying);
 
     public static CombatNodeModel Repeat(CombatAmountSpec count, CombatNodeModel body) =>
         new("repeat", Amount: count, Children: new[] { body });
@@ -1150,7 +1152,8 @@ public static class CombatProgramModel
                     definitionFilter: string.IsNullOrEmpty(model.ToDefinition) ? null : new CardDefinitionId(model.ToDefinition),
                     tagFilter: string.IsNullOrEmpty(model.ToTag) ? null : new TagId(model.ToTag),
                     takeFirst: model.TakeFirst,
-                    markFilter: string.IsNullOrEmpty(model.MarkFilter) ? null : new TagId(model.MarkFilter));
+                    markFilter: string.IsNullOrEmpty(model.MarkFilter) ? null : new TagId(model.MarkFilter),
+                    skipPlaying: model.SkipPlaying);
             case "repeat":
                 return new RepeatEffectNode<TContext>(BuildAmount<TContext>(model.AmountOrDefault), BuildBody<TContext>(model));
             case "repeatUntil":
@@ -1469,7 +1472,8 @@ public static class CombatProgramModel
                 when fc.MaxIterations == ForEachCardInZoneNode<TContext>.DefaultMaxIterations:
                 return ClassifyNode<TContext>(fc.Body) is { } fcBody
                     ? WithSelector(fc.OwnerSelector, CombatNodeModel.ForEachCard("source", fc.Zone, fcBody,
-                        fc.DefinitionFilter?.value ?? "", fc.TagFilter?.value ?? "", fc.TakeFirst, fc.MarkFilter?.value ?? ""))
+                        fc.DefinitionFilter?.value ?? "", fc.TagFilter?.value ?? "", fc.TakeFirst, fc.MarkFilter?.value ?? "",
+                        fc.SkipPlaying))
                     : null;
             case RepeatEffectNode<TContext> r
                 when r.MaxCount == RepeatEffectNode<TContext>.DefaultMaxCount:

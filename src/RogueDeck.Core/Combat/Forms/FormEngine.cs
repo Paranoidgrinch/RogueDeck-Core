@@ -169,7 +169,9 @@ internal static class FormEngine
         }
         else
         {
-            var next = desk.TomorrowId;
+            // No form was waiting as tomorrow's (the pile had run dry): today's comes straight from the pile, so an
+            // unfinished form shuffled back last night is on the desk again rather than a turn late.
+            var next = desk.TomorrowId ?? Draw(combat, keeperId);
             desk.TomorrowId = Draw(combat, keeperId);
             BecomeToday(combat, registry, rules, keeperId, desk, next);
         }
@@ -401,7 +403,7 @@ internal static class FormEngine
             else
                 SendBackToday(combat, rules, keeperId, desk);
         }
-        var next = desk.TomorrowId;
+        var next = desk.TomorrowId ?? Draw(combat, keeperId);
         desk.TomorrowId = Draw(combat, keeperId);
         BecomeToday(combat, registry, rules, keeperId, desk, next);
         Settle(combat, registry, keeperId);
