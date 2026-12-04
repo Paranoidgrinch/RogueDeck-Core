@@ -50,6 +50,10 @@ public sealed class CardDefinition
     // every card that cannot be inscribed.
     public WandImprint? Wand { get; init; }
 
+    // A FORM (FormSheet): filled in at its keeper's desk rather than played. The fight deals it into the form pile,
+    // never the draw pile. Null for every ordinary card.
+    public FormSheet? Form { get; init; }
+
     internal CardDefinition(
         CardDefinitionId id,
         PackageId packageId,
@@ -116,6 +120,7 @@ public sealed class CardDefinitionBuilder
     public bool IsAction { get; set; }
     public ICombatExpression<CardPlayContext, bool>? PlayCondition { get; set; }
     public WandImprint? Wand { get; set; }
+    public FormSheet? Form { get; set; }
 
     public CardDefinitionBuilder(
         CardDefinitionId id,
@@ -168,6 +173,7 @@ public sealed class CardDefinitionBuilder
             IsAction = IsAction,
             PlayCondition = PlayCondition,
             Wand = Wand,
+            Form = Form,
         };
 
         return _built;

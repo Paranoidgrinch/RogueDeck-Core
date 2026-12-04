@@ -50,6 +50,12 @@ public sealed record CardData
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public WandImprint? Wand { get; init; }
 
+    // A form's sheet (CardDefinition.Form). Absent from the wire when unset, so every other card round-trips
+    // byte-identically.
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FormSheet? Form { get; init; }
+
     public static CardData From(CardBlueprint card)
     {
         ArgumentNullException.ThrowIfNull(card);
@@ -70,6 +76,7 @@ public sealed record CardData
             IsAction = card.IsAction,
             PlayCondition = card.PlayCondition,
             Wand = card.Wand,
+            Form = card.Form,
         };
     }
 
@@ -89,6 +96,7 @@ public sealed record CardData
             IsAction = IsAction,
             PlayCondition = PlayCondition,
             Wand = Wand,
+            Form = Form,
         };
         card.Costs.AddRange(Costs);
         card.Tags.AddRange(Tags);

@@ -118,6 +118,9 @@ public sealed class CombatState
 
     internal void EndActionScope() => EndActionScope(out _);
 
+    // Whether some action is still running (a card's play, a Queued card's resolution, a form's reward).
+    internal bool HasOpenActionScope => _actionScopes.Count > 0;
+
     public bool TryClaimOnceThisAction(string key) =>
         _actionScopes.Count > 0 && _actionScopes.Peek().Claims.Add(key);
 
@@ -158,6 +161,7 @@ public sealed class CombatState
     private readonly Dictionary<CombatantId, CombatantCardPlayTurnStats> _cardPlayTurnStatsByCombatant = new();
     private readonly Dictionary<CombatantId, WandState> _wandsByCombatant = new();
     private readonly Dictionary<CombatantId, BroomLineState> _broomLinesByCombatant = new();
+    private readonly Dictionary<CombatantId, DeskState> _desksByCombatant = new();
     private readonly List<CombatLogEntry> _combatLog = new();
     private readonly List<TemporaryTriggeredProgram> _temporaryTriggeredPrograms = new();
 
@@ -192,6 +196,20 @@ public sealed class CombatState
         if (!TryGetCombatant(combatantId, out _))
             throw new InvalidOperationException($"Combatant with id '{combatantId}' does not exist.");
         _broomLinesByCombatant[combatantId] = line;
+    }
+
+    // The desks in this fight (DeskState), by keeper. A combatant without one has no entry.
+    public IReadOnlyDictionary<CombatantId, DeskState> DesksByCombatant => _desksByCombatant;
+
+    public DeskState? GetDesk(CombatantId combatantId) => _desksByCombatant.GetValueOrDefault(combatantId);
+
+    // Give a keeper its desk (or replace it): done once, the first time it is asked for in a fight, and by a restore.
+    public void SetDesk(CombatantId combatantId, DeskState desk)
+    {
+        ArgumentNullException.ThrowIfNull(desk);
+        if (!TryGetCombatant(combatantId, out _))
+            throw new InvalidOperationException($"Combatant with id '{combatantId}' does not exist.");
+        _desksByCombatant[combatantId] = desk;
     }
 
     public IReadOnlyCollection<IEffectRequest> PendingEffects => _pendingEffects;
@@ -879,6 +897,12 @@ public sealed class CombatState
                 RestorePile(target, combatantId, zones.SetAsidePile, CardZone.SetAsidePile);
             if (!zones.WandPile.IsDefault)
                 RestorePile(target, combatantId, zones.WandPile, CardZone.Wand);
+            if (!zones.FormPile.IsDefault)
+                RestorePile(target, combatantId, zones.FormPile, CardZone.FormPile);
+            if (!zones.Desk.IsDefault)
+                RestorePile(target, combatantId, zones.Desk, CardZone.Desk);
+            if (!zones.FiledForms.IsDefault)
+                RestorePile(target, combatantId, zones.FiledForms, CardZone.FiledForms);
         }
 
         // The wands, after the cards they hold. Absent in every snapshot of a fight without one.
@@ -892,6 +916,12 @@ public sealed class CombatState
             foreach (var line in snapshot.BroomLines)
                 if (combat.Combatants.Any(c => c.Id == line.Owner))
                     combat._broomLinesByCombatant[line.Owner] = BroomLineState.Restore(line);
+
+        // The desks. Absent in every snapshot of a fight without one.
+        if (!snapshot.Desks.IsDefault)
+            foreach (var desk in snapshot.Desks)
+                if (combat.Combatants.Any(c => c.Id == desk.Owner))
+                    combat._desksByCombatant[desk.Owner] = DeskState.Restore(desk);
 
         // What each turn remembers. Default (an older snapshot) leaves the fresh, empty stats in place, which
         // is exactly what a restore did for everyone before this was captured.

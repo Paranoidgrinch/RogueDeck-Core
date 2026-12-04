@@ -183,6 +183,14 @@ public static class StatusDataRebuild
                 id, Program<BroomMomentTriggeredEffectContext>(data),
                 gatingStatus: Gate, filters: [new BroomMomentIsTriggerFilter(BroomMoment.PuddlesRemoved), .. Scoped<BroomMomentTriggeredEffectContext>(c => c.Combat,
                     new BroomBearerHasStatusTriggerFilter(statusId))]),
+            TriggerEvent.FormBoxStamped => TriggeredProgramContextAdapters.FormMoment.Define(
+                id, Program<FormMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new FormMomentIsTriggerFilter(FormMoment.BoxStamped), .. Scoped<FormMomentTriggeredEffectContext>(c => c.Combat,
+                    new FormKeeperHasStatusTriggerFilter(statusId))]),
+            TriggerEvent.FormApproved => TriggeredProgramContextAdapters.FormMoment.Define(
+                id, Program<FormMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new FormMomentIsTriggerFilter(FormMoment.Approved), .. Scoped<FormMomentTriggeredEffectContext>(c => c.Combat,
+                    new FormKeeperHasStatusTriggerFilter(statusId))]),
             _ => throw new InvalidOperationException($"Trigger event '{ev}' is not supported for a status trigger."),
         };
     }

@@ -159,7 +159,10 @@ public sealed record MoveCardToZoneEffectRequest(
     MoveCardToZoneOutcomeSlot? OutcomeSlot = null,
     // Where the card lands in the destination zone — Top for a tutor ("put on top of the draw pile"), Bottom (the
     // default) to append, preserving historical behaviour for every existing caller.
-    ZonePlacement Placement = ZonePlacement.Bottom
+    ZonePlacement Placement = ZonePlacement.Bottom,
+    // The move routes a card that was PLAYED (or a Queued one that resolved) to where its definition sends it — not
+    // an effect moving a card. A played card that Exhausts was not Archived; an effect that exhausts one was.
+    bool AsPlayed = false
 ) : IEffectRequest;
 
 public sealed class MoveCardToZoneEffectHandler : EffectRequestHandler<MoveCardToZoneEffectRequest>
@@ -211,7 +214,12 @@ public sealed class MoveCardToZoneEffectHandler : EffectRequestHandler<MoveCardT
             request.CombatantId,
             request.CardInstanceId,
             fromZone,
-            request.ToZone));
+            request.ToZone,
+            request.AsPlayed));
+
+        // An effect exhausted one of a keeper's cards: it stamps an exhaust box (FormEngine).
+        if (request.ToZone == CardZone.ExhaustPile && !request.AsPlayed && registry.Forms is not null)
+            FormEngine.CardExhaustedByEffect(combat, registry, request.CombatantId);
     }
 
     // Top and Bottom are fixed ends; Random picks one of the zone's Count+1 gaps (the zone counted without the

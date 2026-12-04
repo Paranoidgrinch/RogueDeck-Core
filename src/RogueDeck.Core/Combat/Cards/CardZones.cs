@@ -23,7 +23,14 @@ public enum CardZone
     // Cards INSCRIBED into a wand (WandState): taken from the hand without being played, they wait in an ordered
     // row of slots and are read as a program whenever the wand is cast. Which slot a card sits in is the wand's to
     // say; this pile only says the card is there. Appended last, like the others.
-    Wand
+    Wand,
+
+    // A keeper's FORMS (FormSheet, FormRules): the pile they wait in, shuffled at fight start and never drawn into the
+    // hand; the desk, which holds today's form and tomorrow's (DeskState says which is which); and the forms Approved
+    // this fight, filed until the next. Appended last, like the others.
+    FormPile,
+    Desk,
+    FiledForms
 }
 
 // Where a card lands in its destination zone. Draw takes from the front (index 0 = the "top"), so Top places a card
@@ -166,6 +173,9 @@ public sealed class CombatantCardZones
     private readonly List<CardInstance> _queue = new();
     private readonly List<CardInstance> _setAside = new();
     private readonly List<CardInstance> _wand = new();
+    private readonly List<CardInstance> _formPile = new();
+    private readonly List<CardInstance> _desk = new();
+    private readonly List<CardInstance> _filedForms = new();
 
     public IReadOnlyList<CardInstance> DrawPile => _drawPile;
     public IReadOnlyList<CardInstance> Hand => _hand;
@@ -182,6 +192,11 @@ public sealed class CombatantCardZones
     // In the order they were inscribed; their place in the program is WandState.Slots.
     public IReadOnlyList<CardInstance> Wand => _wand;
 
+    // The forms still to come (index 0 is drawn next), the ones on the desk, and the ones filed this fight.
+    public IReadOnlyList<CardInstance> FormPile => _formPile;
+    public IReadOnlyList<CardInstance> Desk => _desk;
+    public IReadOnlyList<CardInstance> FiledForms => _filedForms;
+
     public IReadOnlyCollection<CardInstance> AllCards => _drawPile
         .Concat(_hand)
         .Concat(_discardPile)
@@ -190,6 +205,9 @@ public sealed class CombatantCardZones
         .Concat(_queue)
         .Concat(_setAside)
         .Concat(_wand)
+        .Concat(_formPile)
+        .Concat(_desk)
+        .Concat(_filedForms)
         .ToArray();
 
     public void AddCard(CardInstance card)
@@ -383,6 +401,9 @@ public sealed class CombatantCardZones
             CardZone.QueuePile => _queue,
             CardZone.SetAsidePile => _setAside,
             CardZone.Wand => _wand,
+            CardZone.FormPile => _formPile,
+            CardZone.Desk => _desk,
+            CardZone.FiledForms => _filedForms,
             _ => throw new InvalidOperationException($"Unsupported card zone '{zone}'.")
         };
     }

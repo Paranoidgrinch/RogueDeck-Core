@@ -76,6 +76,8 @@ public static class StatusTriggerPrograms
             [TriggerEvent.SweptOut] = For<BroomMomentTriggeredEffectContext>(),
             [TriggerEvent.PuddlesAdded] = For<BroomMomentTriggeredEffectContext>(),
             [TriggerEvent.PuddlesRemoved] = For<BroomMomentTriggeredEffectContext>(),
+            [TriggerEvent.FormBoxStamped] = For<FormMomentTriggeredEffectContext>(),
+            [TriggerEvent.FormApproved] = For<FormMomentTriggeredEffectContext>(),
         };
 
     public static StatusTriggerProgram Get(TriggerEvent ev) => ByEvent[ev];

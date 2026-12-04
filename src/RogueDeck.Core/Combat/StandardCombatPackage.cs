@@ -128,6 +128,8 @@ public sealed class StandardCombatPackage : ICombatPackage
 
         // The Queue resolves after the turn's triggers and BEFORE the draw — the design's turn order, and the
         // reason a queued card's effect can be counted on to have happened before the hand arrives.
+        // A keeper's forms move up first, so a Queued card resolving now stamps today's new form (FormRules).
+        registry.RegisterCombatEventHandler(new FormTurnStartedHandler());
         registry.RegisterCombatEventHandler(new ResolveQueueOnTurnStartedHandler());
 
         registry.RegisterCombatEventHandler(new DrawCardsOnTurnStartedHandler(_cardsDrawnPerTurn));
@@ -163,6 +165,7 @@ public sealed class StandardCombatPackage : ICombatPackage
         registry.RegisterCombatEventHandler(TriggeredProgramContextAdapters.ActionResolved.CreateHandler());
         registry.RegisterCombatEventHandler(TriggeredProgramContextAdapters.WandCast.CreateHandler());
         registry.RegisterCombatEventHandler(TriggeredProgramContextAdapters.BroomMoment.CreateHandler());
+        registry.RegisterCombatEventHandler(TriggeredProgramContextAdapters.FormMoment.CreateHandler());
         registry.RegisterCombatEventHandler(TriggeredProgramContextAdapters.ActionStarting.CreateHandler());
         registry.RegisterCombatEventHandler(TriggeredProgramContextAdapters.StatusesRemovedByPolarity.CreateHandler());
         registry.RegisterCombatEventHandler(TriggeredProgramContextAdapters.StatusRemoved.CreateHandler());
@@ -200,6 +203,12 @@ public sealed class StandardCombatPackage : ICombatPackage
         registry.RegisterCombatEventHandler(new BroomSweepingsOnAppliedHandler());
         registry.RegisterCombatEventHandler(new BroomSweepingsOnMergedHandler());
         registry.RegisterCombatEventHandler(new BroomSweepingsOnStacksHandler());
+        // The desk (FormRules): silent in every game that has none.
+        registry.RegisterCombatEventHandler(new FormTurnEndedHandler());
+        registry.RegisterCombatEventHandler(new FormCardsExhaustedHandler());
+        registry.RegisterCombatEventHandler(new FormSettleOnStatusAppliedHandler());
+        registry.RegisterCombatEventHandler(new FormSettleOnStatusMergedHandler());
+        registry.RegisterCombatEventHandler(new FormSettleOnStacksChangedHandler());
         registry.RegisterCombatEventHandler(new WandFocusOnCardPlayedHandler());
         registry.RegisterCombatEventHandler(new WandElementsOnStatusAppliedHandler());
         registry.RegisterDamageAmountModifier(new WandSingeDamageModifier());
@@ -216,6 +225,7 @@ public sealed class StandardCombatPackage : ICombatPackage
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(HealNode<>), new HealNodeExecutor());
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(WandNode<>), new WandNodeExecutor());
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(BroomNode<>), new BroomNodeExecutor());
+        registry.RegisterEffectNodeExecutorOpenGeneric(typeof(FormNode<>), new FormNodeExecutor());
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(ModifyMaxHealthNode<>), new ModifyMaxHealthNodeExecutor());
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(SetHealthNode<>), new SetHealthNodeExecutor());
         registry.RegisterEffectNodeExecutorOpenGeneric(typeof(GainBlockNode<>), new GainBlockNodeExecutor());

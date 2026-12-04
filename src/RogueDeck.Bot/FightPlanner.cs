@@ -366,6 +366,8 @@ public sealed class FightPlanner(int horizon = 5, int beam = 16, int perTurn = 3
                 Pile(sb, "aside", zones.SetAsidePile);
             if (!zones.WandPile.IsDefaultOrEmpty)
                 Pile(sb, "wand", zones.WandPile);
+            if (!zones.Desk.IsDefaultOrEmpty)
+                Pile(sb, "desk", zones.Desk);
             sb.Append('\n');
         }
 
@@ -375,6 +377,12 @@ public sealed class FightPlanner(int horizon = 5, int beam = 16, int perTurn = 3
                 sb.Append(wand.Owner.value).Append(" wand ").Append(string.Join(',', wand.Slots.Select(s => s ?? "_")))
                     .Append(" f").Append(wand.Focus).Append(" e").Append(wand.Exhaustion).Append('/').Append(wand.ExhaustionCap)
                     .Append(" c").Append(wand.CastsThisTurn).Append(wand.StoredSpell is null ? "" : " stored").Append('\n');
+
+        // So is how far today's form has been stamped.
+        if (!snapshot.Desks.IsDefaultOrEmpty)
+            foreach (var desk in snapshot.Desks)
+                sb.Append(desk.Owner.value).Append(" desk ").Append(desk.TodayId?.value).Append(' ').Append(desk.Stamps)
+                    .Append(desk.PendingApproval ? " pending" : "").Append(" a").Append(desk.Approved).Append('\n');
 
         return sb.ToString();
     }

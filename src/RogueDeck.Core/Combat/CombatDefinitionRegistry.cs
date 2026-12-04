@@ -79,6 +79,9 @@ public sealed class CombatDefinitionRegistry
     // The brooms' rulebook (BroomRules), or null in a game without brooms.
     public BroomRules? Brooms { get; init; }
 
+    // The desk's rulebook (FormRules), or null in a game without forms.
+    public FormRules? Forms { get; init; }
+
     /// <summary>Always true: a <see cref="CombatDefinitionRegistry"/> only exists post-build.</summary>
     public bool IsBuilt => true;
 

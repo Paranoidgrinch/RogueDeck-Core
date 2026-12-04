@@ -18,6 +18,9 @@ public static class StandardCombatLogTypes
     public const string ActionUsed = "ActionUsed";
     public const string WandCast = "WandCast";
     public const string WandChanged = "WandChanged";
+    // A keeper's desk (FormRules): a box of today's form stamped, a form Approved.
+    public const string FormStamped = "FormStamped";
+    public const string FormApproved = "FormApproved";
     public const string EnemyActionFailed = "EnemyActionFailed";
     public const string CardsDrawn = "CardsDrawn";
     public const string DiscardPileShuffledIntoDrawPile = "DiscardPileShuffledIntoDrawPile";

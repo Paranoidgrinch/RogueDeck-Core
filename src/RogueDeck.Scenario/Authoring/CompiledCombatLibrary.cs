@@ -54,7 +54,8 @@ public sealed class CompiledCombatLibrary
         IEnumerable<ResourceRefillSpec>? turnStartResourceRefills = null,
         IEnumerable<DefensivePoolDefinition>? defensivePools = null,
         WandRules? wand = null,
-        BroomRules? brooms = null)
+        BroomRules? brooms = null,
+        FormRules? forms = null)
     {
         var builder = new CombatDefinitionRegistryBuilder();
         new StandardCombatPackage(cardsDrawnPerTurn).RegisterDefinitions(builder);
@@ -62,6 +63,8 @@ public sealed class CompiledCombatLibrary
             builder.SetWandRules(wand);
         if (brooms is not null)
             builder.SetBroomRules(brooms);
+        if (forms is not null)
+            builder.SetFormRules(forms);
 
         foreach (var status in statuses ?? [])
             builder.RegisterStatus(status.Compile());

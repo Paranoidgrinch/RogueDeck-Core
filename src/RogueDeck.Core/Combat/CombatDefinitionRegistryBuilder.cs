@@ -82,6 +82,14 @@ public sealed class CombatDefinitionRegistryBuilder
 
     private WandRules? _wand;
     private BroomRules? _brooms;
+    private FormRules? _forms;
+
+    // The game's desk rules (FormRules). One per registry; a base's carry over unless replaced.
+    public void SetFormRules(FormRules rules)
+    {
+        EnsureNotBuilt();
+        _forms = rules ?? throw new ArgumentNullException(nameof(rules));
+    }
 
     // The game's broom rules (BroomRules). One per registry; a base's carry over unless replaced.
     public void SetBroomRules(BroomRules rules)
@@ -440,6 +448,7 @@ public sealed class CombatDefinitionRegistryBuilder
         {
             Wand = _wand ?? _base?.Wand,
             Brooms = _brooms ?? _base?.Brooms,
+            Forms = _forms ?? _base?.Forms,
         };
 
         return _built;

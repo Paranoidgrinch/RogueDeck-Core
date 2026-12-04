@@ -105,6 +105,12 @@ public sealed record RunBlueprint(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public BroomRules? Brooms { get; init; }
 
+    // The rules of the desk (FormRules) — the form deck the Bureaucrat fights with — when this game has one. Absent
+    // from the JSON when null, so a game without forms writes no line about them.
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FormRules? Forms { get; init; }
+
     // The rules a run's map is generated from, per run, at run start (RuleBasedMapGenerator). Null (the default) ⇒
     // no procedural generation: the authored Map above is used as-is, exactly as before. When set, CreateInitialRun
     // builds the map from these rules + the run seed + the starting loadout strength (see Balance), guaranteeing the

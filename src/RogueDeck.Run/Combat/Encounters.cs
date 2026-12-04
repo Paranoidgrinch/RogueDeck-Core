@@ -60,6 +60,9 @@ public sealed class CombatContentLibrary
     // The broom rules every fight is built with; null ⇒ no brooms in this game.
     public BroomRules? Brooms { get; init; }
 
+    // The desk rules every fight is built with; null ⇒ no forms in this game.
+    public FormRules? Forms { get; init; }
+
     public CombatContentLibrary(
         IReadOnlyList<CardBlueprint>? cards = null,
         IReadOnlyList<EnemyActionBlueprint>? enemyActions = null,
@@ -257,7 +260,8 @@ public sealed class EncounterCatalog
                 statusApplicationInterceptors: _library.StatusApplicationInterceptors,
                 turnStartResourceRefills: _library.HeroResourceRefills,
                 wand: _library.Wand,
-                brooms: _library.Brooms);
+                brooms: _library.Brooms,
+                forms: _library.Forms);
             _compiledLibraries[cardsDrawnPerTurn] = compiled;
             return compiled;
         }

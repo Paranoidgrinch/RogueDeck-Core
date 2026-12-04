@@ -86,6 +86,7 @@ public sealed class CardBlueprint
     public bool IsAction { get; set; }
     public ICombatExpression<CardPlayContext, bool>? PlayCondition { get; set; }
     public WandImprint? Wand { get; set; }
+    public FormSheet? Form { get; set; }
 
     public CardBlueprint(string id)
     {
@@ -116,6 +117,7 @@ public sealed class CardBlueprint
             IsAction = IsAction,
             PlayCondition = PlayCondition,
             Wand = Wand,
+            Form = Form,
         };
         builder.Costs.AddRange(Costs);
         builder.Tags.AddRange(Tags);

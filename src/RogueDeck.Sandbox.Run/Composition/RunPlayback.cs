@@ -555,6 +555,7 @@ public sealed class RunPlayback(Action onChanged, IMetaStore? metaStore = null) 
         {
             Wand = blueprint.Wand,
             Brooms = blueprint.Brooms,
+            Forms = blueprint.Forms,
         };
 
         var builder = new RunContentRegistryBuilder()

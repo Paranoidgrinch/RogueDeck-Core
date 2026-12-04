@@ -164,6 +164,15 @@ public static class TriggeredProgramContextAdapters
             },
             BroomMomentTriggeredEffectTargetResolver.CreateActionBuildContext);
 
+    public static readonly TriggeredProgramAdapter<FormMomentCombatEvent, FormMomentTriggeredEffectContext>
+        FormMoment = new(
+            (combat, registry, e) =>
+            {
+                if (!combat.TryGetCombatant(e.KeeperId, out var keeper)) return null;
+                return new FormMomentTriggeredEffectContext(combat, registry, e, keeper!);
+            },
+            FormMomentTriggeredEffectTargetResolver.CreateActionBuildContext);
+
     public static readonly TriggeredProgramAdapter<ActionResolvedCombatEvent, ActionResolvedTriggeredEffectContext>
         ActionResolved = new(
             (combat, registry, e) =>

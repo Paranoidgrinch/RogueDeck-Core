@@ -1000,6 +1000,8 @@ public sealed class EventAmountExpression<TContext> : ICombatExpression<TContext
             // A broom moment reports its own number: a strike's damage, the Puddles that came or went, the
             // Overflow's damage, the pile an enemy was swept out under.
             BroomMomentTriggeredEffectContext broom => broom.CombatEvent.Amount,
+            // A desk moment reports its own number: the boxes stamped so far, the boxes an Approved form had.
+            FormMomentTriggeredEffectContext form => form.CombatEvent.Amount,
             _ => 0,
         };
 }

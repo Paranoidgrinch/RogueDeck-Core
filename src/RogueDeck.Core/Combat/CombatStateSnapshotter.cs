@@ -84,6 +84,12 @@ public static class CombatStateSnapshotter
                 : combat.TurnOrder
                     .Where(combat.BroomLinesByCombatant.ContainsKey)
                     .Select(id => combat.BroomLinesByCombatant[id].Capture(id))
+                    .ToImmutableArray(),
+            Desks: combat.DesksByCombatant.Count == 0
+                ? default
+                : combat.TurnOrder
+                    .Where(combat.DesksByCombatant.ContainsKey)
+                    .Select(id => combat.DesksByCombatant[id].Capture(id))
                     .ToImmutableArray());
     }
 
@@ -145,7 +151,10 @@ public static class CombatStateSnapshotter
             BanishedPile: zones.BanishedPile.Select(SnapshotCard).ToImmutableArray(),
             QueuePile: zones.Queue.Select(SnapshotCard).ToImmutableArray(),
             SetAsidePile: zones.SetAside.Select(SnapshotCard).ToImmutableArray(),
-            WandPile: zones.Wand.Count == 0 ? default : zones.Wand.Select(SnapshotCard).ToImmutableArray());
+            WandPile: zones.Wand.Count == 0 ? default : zones.Wand.Select(SnapshotCard).ToImmutableArray(),
+            FormPile: zones.FormPile.Count == 0 ? default : zones.FormPile.Select(SnapshotCard).ToImmutableArray(),
+            Desk: zones.Desk.Count == 0 ? default : zones.Desk.Select(SnapshotCard).ToImmutableArray(),
+            FiledForms: zones.FiledForms.Count == 0 ? default : zones.FiledForms.Select(SnapshotCard).ToImmutableArray());
 
     private static CardInstanceSnapshot SnapshotCard(CardInstance c) =>
         new(

@@ -107,7 +107,9 @@ public sealed record CardMovedToZoneCombatEvent(
     CombatantId CombatantId,
     CardInstanceId CardInstanceId,
     CardZone FromZone,
-    CardZone ToZone
+    CardZone ToZone,
+    // The card was a played (or resolved) one going where its definition sends it, not a card an effect moved.
+    bool AsPlayed = false
 ) : ICombatEvent;
 
 public sealed record CardTransformedCombatEvent(

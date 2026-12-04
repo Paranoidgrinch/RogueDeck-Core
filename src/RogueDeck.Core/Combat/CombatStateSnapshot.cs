@@ -76,7 +76,18 @@ public sealed record CombatantCardZonesSnapshot(
     // The cards inscribed into a wand (CardZone.Wand). Their slots are in CombatStateSnapshot.Wands.
     [property: System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    ImmutableArray<CardInstanceSnapshot> WandPile = default
+    ImmutableArray<CardInstanceSnapshot> WandPile = default,
+    // A keeper's forms (CardZone.FormPile / Desk / FiledForms). Which desk form is today's is in
+    // CombatStateSnapshot.Desks. Absent for everyone without forms.
+    [property: System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    ImmutableArray<CardInstanceSnapshot> FormPile = default,
+    [property: System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    ImmutableArray<CardInstanceSnapshot> Desk = default,
+    [property: System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    ImmutableArray<CardInstanceSnapshot> FiledForms = default
 );
 
 // Immutable capture of a single combatant at a point in time.
@@ -170,7 +181,13 @@ public sealed record CombatStateSnapshot(
     // reads and hashes as it always did.
     [property: System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    ImmutableArray<BroomLineSnapshot> BroomLines = default
+    ImmutableArray<BroomLineSnapshot> BroomLines = default,
+
+    // THE DESKS (DeskState), in TurnOrder. Only a keeper's fight has any, so every other snapshot reads and hashes as
+    // it always did.
+    [property: System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    ImmutableArray<DeskSnapshot> Desks = default
 );
 
 // One trigger's count. A named record, not a tuple — see the warning below.

@@ -86,4 +86,8 @@ public enum TriggerEvent
     SweptOut,
     PuddlesAdded,
     PuddlesRemoved,
+    // The bearer's desk (the Bureaucrat): a box of today's form was stamped (amount = boxes stamped on it now) / a
+    // form was Approved (amount = how many boxes it had).
+    FormBoxStamped,
+    FormApproved,
 }

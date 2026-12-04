@@ -77,6 +77,11 @@ public static class CombatStateHasher
             foreach (var line in s.BroomLines)
                 AppendBroomLine(sb, line);
 
+        // Only a keeper's fight writes these lines, so every other hash keeps its value.
+        if (!s.Desks.IsDefaultOrEmpty)
+            foreach (var desk in s.Desks)
+                AppendDesk(sb, desk);
+
         foreach (var rule in s.TemporaryRules)
             sb.Append("tr=").Append(rule.Id)
                 .Append(' ').Append(rule.EventType)
@@ -153,6 +158,27 @@ public static class CombatStateHasher
             AppendCards(sb, "aside", zones.SetAsidePile);
         if (!zones.WandPile.IsDefaultOrEmpty)
             AppendCards(sb, "wand", zones.WandPile);
+        if (!zones.FormPile.IsDefaultOrEmpty)
+            AppendCards(sb, "forms", zones.FormPile);
+        if (!zones.Desk.IsDefaultOrEmpty)
+            AppendCards(sb, "desk", zones.Desk);
+        if (!zones.FiledForms.IsDefaultOrEmpty)
+            AppendCards(sb, "filed", zones.FiledForms);
+    }
+
+    private static void AppendDesk(StringBuilder sb, DeskSnapshot d)
+    {
+        sb.Append("desk=").Append(d.Owner.value)
+            .Append(" today=").Append(d.TodayId?.value ?? "-")
+            .Append(" tomorrow=").Append(d.TomorrowId?.value ?? "-")
+            .Append(" stamps=").Append(d.Stamps)
+            .Append(" turn=").Append(d.StampedThisTurn)
+            .Append(" first=").Append(d.FirstCardSeen ? 1 : 0)
+            .Append(" carry=").Append(d.CarryStamp ? 1 : 0)
+            .Append(" pending=").Append(d.PendingApproval ? 1 : 0)
+            .Append(" opened=").Append(d.Opened ? 1 : 0)
+            .Append(" approved=").Append(d.Approved)
+            .Append('\n');
     }
 
     private static void AppendBroomLine(StringBuilder sb, BroomLineSnapshot b)

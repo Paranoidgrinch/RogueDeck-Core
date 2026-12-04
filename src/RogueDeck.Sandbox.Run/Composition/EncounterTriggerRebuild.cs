@@ -88,6 +88,10 @@ public static class EncounterTriggerRebuild
                 id, Program<BroomMomentTriggeredEffectContext>(data), filters: [new BroomMomentIsTriggerFilter(BroomMoment.PuddlesAdded)]),
             TriggerEvent.PuddlesRemoved => TriggeredProgramContextAdapters.BroomMoment.Define(
                 id, Program<BroomMomentTriggeredEffectContext>(data), filters: [new BroomMomentIsTriggerFilter(BroomMoment.PuddlesRemoved)]),
+            TriggerEvent.FormBoxStamped => TriggeredProgramContextAdapters.FormMoment.Define(
+                id, Program<FormMomentTriggeredEffectContext>(data), filters: [new FormMomentIsTriggerFilter(FormMoment.BoxStamped)]),
+            TriggerEvent.FormApproved => TriggeredProgramContextAdapters.FormMoment.Define(
+                id, Program<FormMomentTriggeredEffectContext>(data), filters: [new FormMomentIsTriggerFilter(FormMoment.Approved)]),
             _ => throw new InvalidOperationException($"Trigger event '{ev}' is not supported for an encounter trigger."),
         };
     }

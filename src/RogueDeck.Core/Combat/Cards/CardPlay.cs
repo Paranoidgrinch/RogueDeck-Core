@@ -198,6 +198,12 @@ public sealed class CombatCardPlayProcessor
         combat.BeginActionScope();
         var actor = source.Id;
 
+        // A keeper's card stamps today's form as it is played (FormEngine) — before its program runs, so a "Stamp:"
+        // line can read it, inside the action, so an Approval waits for the card to finish. A Queued card stamps when
+        // it resolves instead, and an action is not a card.
+        if (!card.IsAction && !card.QueueOnPlay && cardInstanceId is { } stampingId && registry.Forms is not null)
+            FormEngine.CardPlayed(combat, registry, source.Id, card, stampingId);
+
         foreach (var effectRequest in effectRequests)
             combat.EnqueueEffect(outputScaled
                 ? CardOutputScaling.ScaleRequest(effectRequest, scaleNum, scaleDen)
@@ -211,7 +217,7 @@ public sealed class CombatCardPlayProcessor
             var zones = combat.GetCardZones(source.Id);
             zones.GetCard(queuedInstanceId).SetQueuedTarget(targetCombatantId);
             combat.EnqueueEffect(new MoveCardToZoneEffectRequest(
-                source.Id, queuedInstanceId, CardZone.QueuePile));
+                source.Id, queuedInstanceId, CardZone.QueuePile, AsPlayed: true));
             combat.AddLogEntry(
                 StandardCombatLogTypes.CardMovedToZone,
                 $"Card '{queuedInstanceId}' was queued by '{source.Id}'.");
@@ -259,7 +265,7 @@ public sealed class CombatCardPlayProcessor
                     if (state == EffectProgramExecutionState.Completed)
                     {
                         c.EnqueueEffect(new MoveCardToZoneEffectRequest(
-                            capturedPlayerId, capturedCardId, capturedDestZone));
+                            capturedPlayerId, capturedCardId, capturedDestZone, AsPlayed: true));
                     }
                     else if (state == EffectProgramExecutionState.Faulted)
                     {
@@ -296,7 +302,8 @@ public sealed class CombatCardPlayProcessor
                 combat.EnqueueEffect(new MoveCardToZoneEffectRequest(
                     source.Id,
                     cardInstanceId.Value,
-                    PlayedCardDestination(registry, source, card, combat, cardInstanceId)));
+                    PlayedCardDestination(registry, source, card, combat, cardInstanceId),
+                    AsPlayed: true));
 
             // A card with no program is still an action: close it behind whatever its effect list enqueued.
             combat.EnqueueContinuation(c => CloseAction(c, actor));
@@ -323,6 +330,9 @@ public sealed class CombatCardPlayProcessor
             return;
         if (combat.TryGetCombatant(actor, out _))
             combat.EnqueueEvent(new ActionResolvedCombatEvent(actor, dealtDamage));
+        // A form whose last box this action stamped is Approved now that it has finished.
+        if (combat.GetDesk(actor) is { PendingApproval: true })
+            FormEngine.AfterAction(combat, actor);
     }
 
     // What playing a card — or using an action — would cost right now, every modifier applied, nothing paid and

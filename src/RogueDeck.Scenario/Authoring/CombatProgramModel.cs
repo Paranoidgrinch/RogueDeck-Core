@@ -264,7 +264,9 @@ public sealed record CombatNodeModel(
     // broom: which broom move (BroomMove by name) and how many times (strikes, brooms animated). Amount is the
     // move's number. "" / 0 canonically for every other kind.
     string BroomMove = "",
-    int Times = 0)
+    int Times = 0,
+    // form: which desk move (FormMove by name). "" canonically for every other kind.
+    string FormMove = "")
 {
     public CombatAmountSpec AmountOrDefault => Amount ?? CombatAmountSpec.FromConst(3);
     // The primary / secondary target selectors assembled from their key + parameterization.
@@ -940,6 +942,8 @@ public static class CombatProgramModel
             "wandValue" => new WandValueExpression<TContext>(Enum.Parse<WandField>(spec.ReadId)),
             // The line of brooms of the program's source (BroomValueExpression); ReadId names the field.
             "broomValue" => new BroomValueExpression<TContext>(Enum.Parse<BroomField>(spec.ReadId)),
+            // The desk of the program's source (FormValueExpression); ReadId names the field.
+            "formValue" => new FormValueExpression<TContext>(Enum.Parse<FormField>(spec.ReadId)),
             _ => new ConstantExpression<TContext>(spec.Const),
         };
     }
@@ -1025,6 +1029,7 @@ public static class CombatProgramModel
                 ? new CombatAmountSpec("cardCost", ReadId: e.Resource.value, ReadCard: cc) : CombatAmountSpec.Advanced,
             WandValueExpression<TContext> e => new CombatAmountSpec("wandValue", ReadId: e.Field.ToString()),
             BroomValueExpression<TContext> e => new CombatAmountSpec("broomValue", ReadId: e.Field.ToString()),
+            FormValueExpression<TContext> e => new CombatAmountSpec("formValue", ReadId: e.Field.ToString()),
             _ => CombatAmountSpec.Advanced,
         };
 
@@ -1206,6 +1211,7 @@ public static class CombatProgramModel
                 model.Amount is null ? null : amount, model.Free),
             "broom" => new BroomNode<TContext>(Enum.Parse<BroomMove>(model.BroomMove),
                 model.Amount is null ? null : amount, Math.Max(1, model.Times)),
+            "form" => new FormNode<TContext>(Enum.Parse<FormMove>(model.FormMove)),
             "removeSelectedStatus" => new RemoveSelectedStatusNode<TContext>(selector, model.SelectionOrDefault),
             "modifySelectedStatusStacks" => new ModifySelectedStatusStacksNode<TContext>(selector, model.SelectionOrDefault, amount),
             "stealSelectedStatus" => new StealSelectedStatusNode<TContext>(selector, model.SelectionOrDefault, SelectorFor(model.SecondarySelector)),
@@ -1342,6 +1348,8 @@ public static class CombatProgramModel
                 return broomAmount is { IsAdvanced: true }
                     ? null
                     : new CombatNodeModel("broom", "source", broomAmount, BroomMove: n.Move.ToString(), Times: n.Times);
+            case FormNode<TContext> n:
+                return new CombatNodeModel("form", "source", FormMove: n.Move.ToString());
             case RemoveSelectedStatusNode<TContext> n:
                 return WithSelector(n.TargetSelector, new CombatNodeModel("removeSelectedStatus", "source", Selection: n.Selection));
             case ModifySelectedStatusStacksNode<TContext> n:

@@ -32,6 +32,11 @@ internal static class ScenarioCombatFactory
         foreach (var ally in compiled.Allies)
             DealDeck(combat, ally);
 
+        // A form (a card with a FormSheet) is never drawn: it waits in its keeper's form pile for the desk.
+        RouteForms(combat, compiled.Registry, compiled.Hero.CombatantId);
+        foreach (var ally in compiled.Allies)
+            RouteForms(combat, compiled.Registry, ally.CombatantId);
+
         // Shuffle each player draw pile at combat start (opt-in; the run layer turns it on for real fights)
         // so the opening hand is randomized like a real deckbuilder, not the authored deck order. Seeded by
         // the combat's random seed, so replays reproduce the same shuffle.
@@ -40,6 +45,10 @@ internal static class ScenarioCombatFactory
             ShuffleDrawPile(combat, compiled.Hero.CombatantId);
             foreach (var ally in compiled.Allies)
                 ShuffleDrawPile(combat, ally.CombatantId);
+            // The form pile after the draw pile, so a fight without forms shuffles exactly as before.
+            ShuffleFormPile(combat, compiled.Hero.CombatantId);
+            foreach (var ally in compiled.Allies)
+                ShuffleFormPile(combat, ally.CombatantId);
         }
 
         // Innate cards start in the opening hand: pull them to the top of each player deck's draw pile (the
@@ -87,6 +96,30 @@ internal static class ScenarioCombatFactory
             return;
         var order = CombatRandom.CreateShuffledIndexes(zones.DrawPile.Count, combat.RandomSeed, combat.RandomStep);
         zones.ReorderDrawPile(order);
+        combat.AdvanceRandomStep();
+    }
+
+    private static void RouteForms(CombatState combat, CombatDefinitionRegistry registry, CombatantId combatantId)
+    {
+        var zones = combat.GetCardZones(combatantId);
+        var forms = zones.DrawPile
+            .Where(card => registry.TryGetCard(card.DefinitionId, out var definition) && definition!.Form is not null)
+            .Select(card => card.Id)
+            .ToList();
+        foreach (var form in forms)
+            zones.MoveCardToZone(form, CardZone.FormPile);
+    }
+
+    // The form pile is shuffled like the draw pile (Fisher–Yates seeded by the combat's seed), advancing the step.
+    private static void ShuffleFormPile(CombatState combat, CombatantId combatantId)
+    {
+        var zones = combat.GetCardZones(combatantId);
+        if (zones.FormPile.Count <= 1)
+            return;
+        var order = CombatRandom.CreateShuffledIndexes(zones.FormPile.Count, combat.RandomSeed, combat.RandomStep);
+        var cards = zones.FormPile.Select(c => c.Id).ToList();
+        foreach (var index in order)
+            zones.MoveCardToZone(cards[index], CardZone.FormPile);
         combat.AdvanceRandomStep();
     }
 

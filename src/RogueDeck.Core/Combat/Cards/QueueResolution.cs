@@ -75,6 +75,12 @@ public static class QueueResolution
 
             if (card.Program is not { } program)
             {
+                // A keeper's Queued card stamps today's form as it resolves, as if it were played now.
+                if (registry.Forms is not null)
+                {
+                    FormEngine.CardPlayed(combat, registry, ownerId, card, cardId);
+                    FormEngine.AfterAction(combat, ownerId);
+                }
                 Finish(combat, ownerId, cardId, card);
                 index++;
                 continue;
@@ -87,6 +93,8 @@ public static class QueueResolution
             // inside it must not be sharing a ledger with whatever ran before.
             combat.BeginActionScope();
             combat.BeginQueuedCardResolution(cardId);
+            if (registry.Forms is not null)
+                FormEngine.CardPlayed(combat, registry, ownerId, card, cardId);
             EffectProgramExecutor.Execute(
                 program,
                 new EffectExecutionContext<CardPlayContext>(new CardPlayContext(card, cardId), buildContext),
@@ -97,6 +105,8 @@ public static class QueueResolution
                 {
                     c.EndActionScope();
                     c.EndQueuedCardResolution(cardId);
+                    if (c.GetDesk(ownerId) is { PendingApproval: true })
+                        FormEngine.AfterAction(c, ownerId);
                     // ⚠⚠ ONLY A CARD THAT FINISHED LETS THE NEXT ONE GO. A program also ends FAULTED — and a
                     // question that parks the replay ends it exactly so, by throwing — and this continuation
                     // runs inside that unwinding. Going on from there started the next queued card, which asked
@@ -124,7 +134,7 @@ public static class QueueResolution
         var destination = combat.DefinitionRegistry is { } registry && combat.TryGetCombatant(ownerId, out var owner)
             ? CombatCardPlayProcessor.PlayedCardDestination(registry, owner!, card, combat, cardId)
             : card.PlayedCardDestinationZone;
-        combat.EnqueueEffect(new MoveCardToZoneEffectRequest(ownerId, cardId, destination));
+        combat.EnqueueEffect(new MoveCardToZoneEffectRequest(ownerId, cardId, destination, AsPlayed: true));
     }
 }
 
