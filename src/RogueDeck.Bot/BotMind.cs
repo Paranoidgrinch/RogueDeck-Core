@@ -249,6 +249,17 @@ internal sealed class BotMind
         var living = combat.State.Combatants
             .Where(c => c.Id != combat.HeroId && c.IsAlive && c.TeamId == StandardCombatIds.EnemyTeam)
             .ToList();
+        // A keeper of a desk (FormRules) plays to today's form when he can: among the cards that stamp its next box,
+        // if there are any. The same draws from the dice either way, so nobody else's walk moves.
+        if (DeskView.NextBox(combat.State, combat.Registry, combat.HeroId) is { } box)
+        {
+            var fitting = playable.Where(c => box.Kind == FormBoxKind.Any
+                || (box.Kind == FormBoxKind.Played && box.Tag is { } tag
+                    && combat.Registry.CardDefinitions.TryGetValue(c.DefinitionId, out var definition)
+                    && !definition.QueueOnPlay && definition.Tags.Contains(tag))).ToList();
+            if (fitting.Count > 0)
+                playable = fitting;
+        }
         // A random player ends the turn early sometimes — the same hand played to the last point every time
         // never shows what a held card does on the enemy's turn.
         var card = playable.Count > 0 && _rng.NextDouble() > 0.12
