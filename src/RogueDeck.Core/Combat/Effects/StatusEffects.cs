@@ -66,6 +66,18 @@ public sealed class ApplyStatusEffectHandler : EffectRequestHandler<ApplyStatusE
         var target = combat.GetCombatant(applyStatus.TargetCombatantId);
         var definition = registry.GetStatus(applyStatus.StatusDefinitionId);
 
+        // A stacking status applied with nothing — no stacks, no duration, no charges — is no application: "double
+        // its Paperwork" on an enemy with none must not leave a 0-stack status behind, nor be heard as one by every
+        // "whenever you apply" rule. (A status that does not count stacks is applied with 0 and stays a flag.)
+        if (definition.UsesStacks && applyStatus.Stacks == 0 && applyStatus.DurationTurns == 0 && applyStatus.Charges == 0)
+        {
+            if (applyStatus.OutcomeSlot is { } emptySlot)
+                emptySlot.Value = new ApplyStatusOutcome(
+                    Applied: false, Merged: false, Blocked: false,
+                    ResultingStacks: 0, ResultingDurationTurns: 0, ResultingCharges: 0);
+            return;
+        }
+
         var (interception, interceptorId) = CheckStatusApplicationInterception(
             combat, registry, applyStatus, target, definition);
 
