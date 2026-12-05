@@ -191,6 +191,14 @@ public static class StatusDataRebuild
                 id, Program<FormMomentTriggeredEffectContext>(data),
                 gatingStatus: Gate, filters: [new FormMomentIsTriggerFilter(FormMoment.Approved), .. Scoped<FormMomentTriggeredEffectContext>(c => c.Combat,
                     new FormKeeperHasStatusTriggerFilter(statusId))]),
+            TriggerEvent.SegmentLost => TriggeredProgramContextAdapters.SegmentMoment.Define(
+                id, Program<SegmentMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new SegmentMomentIsTriggerFilter(SegmentMoment.Lost), .. Scoped<SegmentMomentTriggeredEffectContext>(c => c.Combat,
+                    new SegmentBearerHasStatusTriggerFilter(statusId))]),
+            TriggerEvent.SegmentRestored => TriggeredProgramContextAdapters.SegmentMoment.Define(
+                id, Program<SegmentMomentTriggeredEffectContext>(data),
+                gatingStatus: Gate, filters: [new SegmentMomentIsTriggerFilter(SegmentMoment.Restored), .. Scoped<SegmentMomentTriggeredEffectContext>(c => c.Combat,
+                    new SegmentBearerHasStatusTriggerFilter(statusId))]),
             _ => throw new InvalidOperationException($"Trigger event '{ev}' is not supported for a status trigger."),
         };
     }

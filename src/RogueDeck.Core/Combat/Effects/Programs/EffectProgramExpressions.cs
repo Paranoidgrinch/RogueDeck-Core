@@ -1002,6 +1002,8 @@ public sealed class EventAmountExpression<TContext> : ICombatExpression<TContext
             BroomMomentTriggeredEffectContext broom => broom.CombatEvent.Amount,
             // A desk moment reports its own number: the boxes stamped so far, the boxes an Approved form had.
             FormMomentTriggeredEffectContext form => form.CombatEvent.Amount,
+            // A segment moment reports how many segments died or came back.
+            SegmentMomentTriggeredEffectContext segments => segments.CombatEvent.Amount,
             _ => 0,
         };
 }

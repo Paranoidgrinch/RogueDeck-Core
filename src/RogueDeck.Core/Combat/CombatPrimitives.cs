@@ -19,7 +19,11 @@ public enum DamageKind
 {
     Direct,
     DamageOverTime,
-    Reflected
+    Reflected,
+    // A price the target pays itself ("lose 3 HP" on its own card): not a blow, so the HP-loss ceilings
+    // (PassiveModifierPipeline.HealthLoss — segmented health, "nothing harms you until your next turn") let it
+    // through whole. Like DamageOverTime it is untouched by modifiers restricted to Direct.
+    Cost
 }
 
 public enum CombatantLifecycleState

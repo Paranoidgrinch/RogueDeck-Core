@@ -90,4 +90,7 @@ public enum TriggerEvent
     // form was Approved (amount = how many boxes it had).
     FormBoxStamped,
     FormApproved,
+    // The bearer's segmented health (Wê's bats): segments died / came back (amount = how many).
+    SegmentLost,
+    SegmentRestored,
 }

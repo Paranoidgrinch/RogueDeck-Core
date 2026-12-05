@@ -339,6 +339,10 @@ public sealed class TrackDamageDealtThisTurnHandler
         if (!combat.TryGetCombatant(sourceId, out _))
             return;
 
+        // A price paid in HP is neither damage dealt nor a hit: "lose 3 HP" on one's own card hurts nobody else.
+        if (combatEvent.Kind == DamageKind.Cost)
+            return;
+
         var stats = combat.GetCardPlayTurnStats(sourceId);
         stats.RecordDamageDealt(combatEvent.HealthDamage);
         if (combatEvent.Kind != DamageKind.DamageOverTime && combatEvent.RequestedAmount > 0)

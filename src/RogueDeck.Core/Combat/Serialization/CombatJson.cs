@@ -242,6 +242,7 @@ public static class CombatJson
          .Register("wandValue", typeof(WandValueExpression<>))
          .Register("broomValue", typeof(BroomValueExpression<>))
          .Register("formValue", typeof(FormValueExpression<>))
+         .Register("segmentsValue", typeof(SegmentsValueExpression<>))
          .Register("wandCan", typeof(WandCanExpression<>))
          .Register("combatantMaxResource", typeof(CombatantMaxResourceExpression<>))
          .Register("combatantMissingResource", typeof(CombatantMissingResourceExpression<>))

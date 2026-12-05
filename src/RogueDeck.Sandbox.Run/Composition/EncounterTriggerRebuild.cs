@@ -92,6 +92,10 @@ public static class EncounterTriggerRebuild
                 id, Program<FormMomentTriggeredEffectContext>(data), filters: [new FormMomentIsTriggerFilter(FormMoment.BoxStamped)]),
             TriggerEvent.FormApproved => TriggeredProgramContextAdapters.FormMoment.Define(
                 id, Program<FormMomentTriggeredEffectContext>(data), filters: [new FormMomentIsTriggerFilter(FormMoment.Approved)]),
+            TriggerEvent.SegmentLost => TriggeredProgramContextAdapters.SegmentMoment.Define(
+                id, Program<SegmentMomentTriggeredEffectContext>(data), filters: [new SegmentMomentIsTriggerFilter(SegmentMoment.Lost)]),
+            TriggerEvent.SegmentRestored => TriggeredProgramContextAdapters.SegmentMoment.Define(
+                id, Program<SegmentMomentTriggeredEffectContext>(data), filters: [new SegmentMomentIsTriggerFilter(SegmentMoment.Restored)]),
             _ => throw new InvalidOperationException($"Trigger event '{ev}' is not supported for an encounter trigger."),
         };
     }

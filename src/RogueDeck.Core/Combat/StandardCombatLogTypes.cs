@@ -21,6 +21,8 @@ public static class StandardCombatLogTypes
     // A keeper's desk (FormRules): a box of today's form stamped, a form Approved.
     public const string FormStamped = "FormStamped";
     public const string FormApproved = "FormApproved";
+    public const string SegmentsChanged = "SegmentsChanged";
+    public const string HealthLossLimited = "HealthLossLimited";
     public const string EnemyActionFailed = "EnemyActionFailed";
     public const string CardsDrawn = "CardsDrawn";
     public const string DiscardPileShuffledIntoDrawPile = "DiscardPileShuffledIntoDrawPile";

@@ -78,6 +78,8 @@ public static class StatusTriggerPrograms
             [TriggerEvent.PuddlesRemoved] = For<BroomMomentTriggeredEffectContext>(),
             [TriggerEvent.FormBoxStamped] = For<FormMomentTriggeredEffectContext>(),
             [TriggerEvent.FormApproved] = For<FormMomentTriggeredEffectContext>(),
+            [TriggerEvent.SegmentLost] = For<SegmentMomentTriggeredEffectContext>(),
+            [TriggerEvent.SegmentRestored] = For<SegmentMomentTriggeredEffectContext>(),
         };
 
     public static StatusTriggerProgram Get(TriggerEvent ev) => ByEvent[ev];

@@ -26,7 +26,13 @@ public enum PassiveModifierPipeline
 
     // Cards drawn at the wearer's own turn start, read from the drawing combatant. AddPerStack -1 is the
     // classic "panicked: draw fewer cards" debuff; the result is clamped at zero, never negative.
-    TurnStartDraw
+    TurnStartDraw,
+
+    // HP a blow may still take once every defensive pool has had its share, read from the target. Only
+    // ceilings make sense here: a body split into segments loses at most one a hit (SegmentLimitMagnitude),
+    // "until your next turn nothing harms you" is ClampMax 0. A price the target pays itself (DamageKind.Cost)
+    // never meets this pipeline. Specs here gate on no damage kind: every blow and every tick meets them.
+    HealthLoss
 }
 
 // How a spec transforms the running amount.
@@ -44,7 +50,12 @@ public enum PassiveModifierOperation
 
     // amount += Magnitude % of it for each stack, rounded down but at least 1 a stack — "every stack makes the
     // blow a quarter heavier" without small blows slipping through untouched. A zero amount stays zero.
-    AddPercentPerStack
+    AddPercentPerStack,
+
+    // amount = max(amount, Magnitude) once if present — a FLOOR, ClampMax's mirror. "Never fewer than two cards"
+    // after a count that may have fallen below it. A zero amount stays zero (the fold leaves non-positive
+    // amounts alone), so a floor never conjures something out of nothing.
+    ClampMin
 }
 
 // A magnitude computed at evaluation time from the live state of the combatant the spec is read from.
@@ -87,6 +98,59 @@ public sealed class StatusStacksMagnitude(StatusDefinitionId status) : IPassiveM
     {
         ArgumentNullException.ThrowIfNull(combatant);
         return combatant.Statuses.Where(s => s.DefinitionId == Status).Sum(s => s.Stacks);
+    }
+}
+
+// Magnitude = how much HP the combatant may still lose to one blow when its health is split into segments
+// (HealthSegments): what lies above the bound `SegmentsPerHit` segments down from its HP. A combatant without
+// segments has no such ceiling (int.MaxValue).
+public sealed class SegmentLimitMagnitude(int segmentsPerHit = 1) : IPassiveModifierMagnitude
+{
+    public int SegmentsPerHit { get; } = Math.Max(1, segmentsPerHit);
+
+    public int Evaluate(CombatState combat, CombatantState combatant)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        if (combat.DefinitionRegistry is not { } registry)
+            return int.MaxValue;
+        var count = HealthSegments.Count(registry, combatant);
+        return count <= 0
+            ? int.MaxValue
+            : HealthSegments.Limit(combatant.Health.Current, combatant.Health.Max, count, SegmentsPerHit);
+    }
+}
+
+// Magnitude = living segments − BaseDraw: added to the turn-start draw, it makes the draw one card per living
+// segment ("bats are the hand"). A combatant without segments adds nothing.
+public sealed class SegmentDrawMagnitude(int baseDraw) : IPassiveModifierMagnitude
+{
+    public int BaseDraw { get; } = baseDraw;
+
+    public int Evaluate(CombatState combat, CombatantState combatant)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        if (combat.DefinitionRegistry is not { } registry)
+            return 0;
+        var count = HealthSegments.Count(registry, combatant);
+        return count <= 0
+            ? 0
+            : HealthSegments.Living(combatant.Health.Current, combatant.Health.Max, count) - BaseDraw;
+    }
+}
+
+// Magnitude = dead segments: added to the turn-start draw it makes the dead count as well ("dead bats still count
+// for your draw"). A combatant without segments adds nothing.
+public sealed class SegmentMissingMagnitude : IPassiveModifierMagnitude
+{
+    public int Evaluate(CombatState combat, CombatantState combatant)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        if (combat.DefinitionRegistry is not { } registry)
+            return 0;
+        var count = HealthSegments.Count(registry, combatant);
+        return count <= 0
+            ? 0
+            : count - HealthSegments.Living(combatant.Health.Current, combatant.Health.Max, count);
     }
 }
 
@@ -227,6 +291,7 @@ internal static class DeclarativePassiveModifierEngine
                 PassiveModifierOperation.AddFlat => current + magnitude,
                 PassiveModifierOperation.ScalePercent => current * magnitude / 100,
                 PassiveModifierOperation.ClampMax => Math.Min(current, Math.Max(0, magnitude)),
+                PassiveModifierOperation.ClampMin => Math.Max(current, magnitude),
                 PassiveModifierOperation.AddPercentPerStack when current > 0 =>
                     current + Math.Max(entry.stacks, current * magnitude * entry.stacks / 100),
                 _ => current

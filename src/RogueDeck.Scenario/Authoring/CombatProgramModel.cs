@@ -946,6 +946,8 @@ public static class CombatProgramModel
             "broomValue" => new BroomValueExpression<TContext>(Enum.Parse<BroomField>(spec.ReadId)),
             // The desk of the program's source (FormValueExpression); ReadId names the field.
             "formValue" => new FormValueExpression<TContext>(Enum.Parse<FormField>(spec.ReadId)),
+            // The segmented health of the program's source (SegmentsValueExpression); ReadId names the field.
+            "segmentsValue" => new SegmentsValueExpression<TContext>(Enum.Parse<SegmentField>(spec.ReadId)),
             _ => new ConstantExpression<TContext>(spec.Const),
         };
     }
@@ -1032,6 +1034,7 @@ public static class CombatProgramModel
             WandValueExpression<TContext> e => new CombatAmountSpec("wandValue", ReadId: e.Field.ToString()),
             BroomValueExpression<TContext> e => new CombatAmountSpec("broomValue", ReadId: e.Field.ToString()),
             FormValueExpression<TContext> e => new CombatAmountSpec("formValue", ReadId: e.Field.ToString()),
+            SegmentsValueExpression<TContext> e => new CombatAmountSpec("segmentsValue", ReadId: e.Field.ToString()),
             _ => CombatAmountSpec.Advanced,
         };
 

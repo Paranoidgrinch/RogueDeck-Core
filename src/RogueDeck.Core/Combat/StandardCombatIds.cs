@@ -100,6 +100,11 @@ public static class StandardCombatIds
     // of one installation rounded down is no installation at all, which wiped the whole card (run 2026-11-22).
     public static readonly TagId WholeStatusTag = new("whole");
 
+    // A status whose stacks split its bearer's ONE health pool into that many equal segments (HealthSegments):
+    // Wê's bats. Read by SegmentLimitMagnitude, SegmentDrawMagnitude and the segment events; a combatant
+    // without such a status has plain, unsegmented health.
+    public static readonly TagId HealthSegmentsTag = new("health_segments");
+
     // Reserved per-instance mark counters that scale a card's NEXT play output (the engine substrate for
     // Redacted). When a card instance carries both, the card-play pipeline installs OutputScale = Num/Den on
     // the play's execution context (halving = 1/2), scaling the card's own damage/Block/heal/draw/energy/status

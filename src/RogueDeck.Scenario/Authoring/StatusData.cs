@@ -249,12 +249,34 @@ public sealed record PassiveModifierData(
     // is spent as it is used. Magnitude is then ignored. Kept out of the wire format when false.
     [property: System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    bool MagnitudeFromStacks = false)
+    bool MagnitudeFromStacks = false,
+    // The magnitude is read from the bearer's segmented health (HealthSegments) instead: SegmentLimit is the HP
+    // one blow may still take, Magnitude segments a blow (SegmentLimitMagnitude); SegmentDraw is living segments
+    // minus Magnitude, the base draw (SegmentDrawMagnitude); SegmentMissing is the dead segments
+    // (SegmentMissingMagnitude). Kept out of the wire format when None.
+    [property: System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    SegmentMagnitude SegmentMagnitude = SegmentMagnitude.None)
 {
     public static PassiveModifierData From(PassiveModifierSpec spec) => new(
-        spec.Pipeline, spec.Operation, spec.Magnitude, spec.Priority, spec.RestrictDamageKind,
+        spec.Pipeline, spec.Operation, MagnitudeOf(spec), spec.Priority, spec.RestrictDamageKind,
         spec.AppliesToStatusId?.value, spec.RestrictSourceCardTag?.value, spec.OncePerAction,
-        spec.OncePerTurn, spec.MagnitudeExpression is StatusStacksMagnitude);
+        spec.OncePerTurn, spec.MagnitudeExpression is StatusStacksMagnitude,
+        spec.MagnitudeExpression switch
+        {
+            SegmentLimitMagnitude => SegmentMagnitude.SegmentLimit,
+            SegmentDrawMagnitude => SegmentMagnitude.SegmentDraw,
+            SegmentMissingMagnitude => SegmentMagnitude.SegmentMissing,
+            _ => SegmentMagnitude.None,
+        });
+
+    // A segment magnitude keeps its parameter in Magnitude, so the wire format needs no other field.
+    private static int MagnitudeOf(PassiveModifierSpec spec) => spec.MagnitudeExpression switch
+    {
+        SegmentLimitMagnitude limit => limit.SegmentsPerHit,
+        SegmentDrawMagnitude draw => draw.BaseDraw,
+        _ => spec.Magnitude,
+    };
 
     public PassiveModifierSpec ToSpec(StatusDefinitionId? owner = null) => new(
         Pipeline, Operation, Magnitude, Priority, RestrictDamageKind,
@@ -262,7 +284,23 @@ public sealed record PassiveModifierData(
         RestrictSourceCardTag: RestrictSourceCardTag is null ? null : new TagId(RestrictSourceCardTag),
         OncePerAction: OncePerAction,
         OncePerTurn: OncePerTurn,
-        MagnitudeExpression: MagnitudeFromStacks && owner is { } status ? new StatusStacksMagnitude(status) : null);
+        MagnitudeExpression: SegmentMagnitude switch
+        {
+            SegmentMagnitude.SegmentLimit => new SegmentLimitMagnitude(Magnitude),
+            SegmentMagnitude.SegmentDraw => new SegmentDrawMagnitude(Magnitude),
+            SegmentMagnitude.SegmentMissing => new SegmentMissingMagnitude(),
+            _ => MagnitudeFromStacks && owner is { } status ? new StatusStacksMagnitude(status) : null,
+        });
+}
+
+// Where a passive spec's magnitude comes from when it is read from segmented health (PassiveModifierData).
+public enum SegmentMagnitude
+{
+    None,
+    SegmentLimit,
+    SegmentDraw,
+    // Dead segments (SegmentMissingMagnitude); Magnitude is unused.
+    SegmentMissing,
 }
 
 // One rule of combat a status changes while it is worn — the authoring face of CombatRuleSpec.

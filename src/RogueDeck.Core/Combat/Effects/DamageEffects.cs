@@ -111,7 +111,25 @@ public sealed class DealDamageEffectHandler : EffectRequestHandler<DealDamageEff
             remainingDamage = 0;
         }
 
+        // The HP-loss stage: what got past every defence meets the target's ceilings on losing health — a body
+        // split into segments loses at most one a blow, "until your next turn nothing harms you" is a ceiling of 0.
+        // A price the target pays itself (DamageKind.Cost) is not a blow and meets none of them. The part a
+        // ceiling holds back is neither blocked nor taken; it simply does not land.
+        if (remainingDamage > 0 && dealDamage.Kind != DamageKind.Cost)
+        {
+            var limited = DeclarativePassiveModifierEngine.Apply(
+                combat, registry, target, PassiveModifierPipeline.HealthLoss, damageKind: null, remainingDamage);
+            if (limited < remainingDamage)
+            {
+                combat.AddLogEntry(
+                    StandardCombatLogTypes.HealthLossLimited,
+                    $"HP loss of '{dealDamage.TargetCombatantId}' limited: {remainingDamage} -> {limited}.");
+                remainingDamage = limited;
+            }
+        }
+
         var healthBeforeDamage = target.Health.Current;
+        var maxBeforeDamage = target.Health.Max;
         var newHealth = Math.Max(0, healthBeforeDamage - remainingDamage);
 
         // Pre-down interception: if this hit would drop a living combatant to 0 HP, give registered
@@ -212,6 +230,8 @@ public sealed class DealDamageEffectHandler : EffectRequestHandler<DealDamageEff
                 Kind: dealDamage.Kind,
                 SourceCombatantId: dealDamage.SourceCombatantId,
                 SourceCardId: dealDamage.SourceCardId));
+
+        HealthSegments.NoteChange(combat, registry, target, healthBeforeDamage, maxBeforeDamage);
     }
 
     // Upper bound on chained redirects so two combatants redirecting onto each other cannot loop.
@@ -384,6 +404,8 @@ public sealed class HealEffectHandler : EffectRequestHandler<HealEffectRequest>
                 RequestedAmount: heal.Amount,
                 SourceCombatantId: heal.SourceCombatantId,
                 SourceCardId: heal.SourceCardId));
+
+        HealthSegments.NoteChange(combat, registry, target, healthBeforeHealing, target.Health.Max);
     }
 }
 
@@ -443,6 +465,9 @@ public sealed class ModifyMaxHealthEffectHandler : EffectRequestHandler<ModifyMa
         combat.AddLogEntry(
             StandardCombatLogTypes.MaxHealthChanged,
             $"Max HP of '{request.TargetCombatantId}' changed by {appliedDelta} ({previousMax} → {newMax}).");
+
+        // Segments are a share of the maximum, so moving it can bring a segment back or end one.
+        HealthSegments.NoteChange(combat, registry, target, previousCurrent, previousMax);
     }
 }
 
@@ -492,6 +517,8 @@ public sealed class SetHealthEffectHandler : EffectRequestHandler<SetHealthEffec
         combat.AddLogEntry(
             StandardCombatLogTypes.HealthSet,
             $"HP of '{request.TargetCombatantId}' set to {newValue} (was {previousValue}).");
+
+        HealthSegments.NoteChange(combat, registry, target, previousValue, target.Health.Max);
 
         // ★ A body at zero is down, however it got there. Until this, only DAMAGE could say so
         // (MarkCombatantDownedOnZeroHealthHandler), so every other way of emptying a health pool left a

@@ -173,6 +173,15 @@ public static class TriggeredProgramContextAdapters
             },
             FormMomentTriggeredEffectTargetResolver.CreateActionBuildContext);
 
+    public static readonly TriggeredProgramAdapter<SegmentMomentCombatEvent, SegmentMomentTriggeredEffectContext>
+        SegmentMoment = new(
+            (combat, registry, e) =>
+            {
+                if (!combat.TryGetCombatant(e.BearerId, out var bearer)) return null;
+                return new SegmentMomentTriggeredEffectContext(combat, registry, e, bearer!);
+            },
+            SegmentMomentTriggeredEffectTargetResolver.CreateActionBuildContext);
+
     public static readonly TriggeredProgramAdapter<ActionResolvedCombatEvent, ActionResolvedTriggeredEffectContext>
         ActionResolved = new(
             (combat, registry, e) =>
