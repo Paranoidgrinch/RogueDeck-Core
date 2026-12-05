@@ -711,6 +711,20 @@ public class CombatProgramModelTests
         Assert.IsType<DrawCardsNode<CardPlayContext>>(draw.Root);
     }
 
+    // "Raise max HP, arriving full" (a bat gained mid-fight): the same node with RaiseCurrent, and back again.
+    [Fact]
+    public void Raise_max_health_builds_a_raise_that_arrives_full_and_classifies_back()
+    {
+        var model = CombatProgramModel.NewNode("raiseMaxHealth");
+        var program = CombatProgramModel.Build<CardPlayContext>(model);
+
+        var node = Assert.IsType<ModifyMaxHealthNode<CardPlayContext>>(program.Root);
+        Assert.True(node.RaiseCurrent);
+        Assert.Equal(model, CombatProgramModel.Classify(program));
+        Assert.False(Assert.IsType<ModifyMaxHealthNode<CardPlayContext>>(
+            CombatProgramModel.Build<CardPlayContext>(CombatProgramModel.NewNode("modifyMaxHealth")).Root).RaiseCurrent);
+    }
+
     [Fact]
     public void ChangeKind_into_a_resource_leaf_seeds_a_default_resource_id()
     {

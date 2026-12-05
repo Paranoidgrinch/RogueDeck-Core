@@ -703,7 +703,8 @@ internal sealed class ModifyMaxHealthNodeExecutor : IEffectNodeExecutor
                 Delta: delta,
                 SourceCombatantId: ctx.BuildContext.Source.SourceCombatantId,
                 SourceCardId: ctx.BuildContext.Source.SourceCardId,
-                OutcomeSlot: slots?[i]));
+                OutcomeSlot: slots?[i],
+                RaiseCurrent: typed.RaiseCurrent));
 
         if (typed.ResultKey is { } key)
         {

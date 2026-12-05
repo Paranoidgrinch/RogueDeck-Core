@@ -233,6 +233,7 @@ public interface IModifyMaxHealthNodeCore : INativeEffectOperationNode
     ICombatantTargetSelector TargetSelector { get; }
     int EvaluateDelta(IEffectExecutionContextCore ctx, CombatState combat);
     EffectResultKey<OrderedTargetOutcomes<ModifyMaxHealthOutcome>>? ResultKey { get; }
+    bool RaiseCurrent => false;
     Type INativeEffectOperationNode.ProducedEffectRequestType => typeof(ModifyMaxHealthEffectRequest);
 }
 

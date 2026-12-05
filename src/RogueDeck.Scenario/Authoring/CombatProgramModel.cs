@@ -440,6 +440,7 @@ public static class CombatProgramModel
         ("modifySelectedResource", "modify a selected resource"),
         ("modifyDefensivePool", "modify defensive pool"),
         ("modifyMaxHealth", "modify max health"),
+        ("raiseMaxHealth", "raise max health, arriving full"),
         ("setHealth", "set health"),
         ("drawCards", "draw cards"),
         ("applyStatus", "apply status"),
@@ -626,6 +627,7 @@ public static class CombatProgramModel
             ResourceSelection: new ResourceSelectionSpec(ResourcePoolFilter.NonEmpty, ResourcePick.Highest)),
         "modifyDefensivePool" => new("modifyDefensivePool", "source", CombatAmountSpec.FromConst(5), PoolId: "block"),
         "modifyMaxHealth" => new("modifyMaxHealth", "source", CombatAmountSpec.FromConst(5)),
+        "raiseMaxHealth" => new("raiseMaxHealth", "source", CombatAmountSpec.FromConst(5)),
         "setHealth" => new("setHealth", "source", CombatAmountSpec.FromConst(10)),
         "drawCards" => new("drawCards", "source", CombatAmountSpec.FromConst(1)),
         "resolveQueuedCards" => new("resolveQueuedCards", "source", CombatAmountSpec.FromConst(1)),
@@ -1202,6 +1204,7 @@ public static class CombatProgramModel
             "modifySelectedResource" => new ModifySelectedResourceNode<TContext>(selector, model.ResourceSelectionOrDefault, amount),
             "modifyDefensivePool" => new ModifyDefensivePoolNode<TContext>(selector, new DefensivePoolId(model.PoolId), amount),
             "modifyMaxHealth" => new ModifyMaxHealthNode<TContext>(selector, amount),
+            "raiseMaxHealth" => new ModifyMaxHealthNode<TContext>(selector, amount, raiseCurrent: true),
             "setHealth" => new SetHealthNode<TContext>(selector, amount),
             "drawCards" => new DrawCardsNode<TContext>(selector, amount),
             "resolveQueuedCards" => new ResolveQueuedCardsNode<TContext>(selector, amount),
@@ -1318,7 +1321,7 @@ public static class CombatProgramModel
                     ? null
                     : WithSelector(n.TargetSelector, new CombatNodeModel("modifyDefensivePool", "source", dpDelta, PoolId: n.PoolId.value));
             case ModifyMaxHealthNode<TContext> { ResultKey: null } n:
-                return Leaf("modifyMaxHealth", n.TargetSelector, n.Delta);
+                return Leaf(n.RaiseCurrent ? "raiseMaxHealth" : "modifyMaxHealth", n.TargetSelector, n.Delta);
             case SetHealthNode<TContext> { ResultKey: null } n:
                 return Leaf("setHealth", n.TargetSelector, n.Value);
             case DrawCardsNode<TContext> { ResultKey: null } n:

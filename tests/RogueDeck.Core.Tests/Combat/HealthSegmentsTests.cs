@@ -207,6 +207,41 @@ public sealed class HealthSegmentsTests
             HealthSegments.Count(registry, Hero(combat))));
     }
 
+    // Hive of Night at partial health: 64 of 70 (five bats, the front one at 8). The maximum and the current HP rise
+    // together by one bat, then the count rises — the front bat is where it was and nothing died or came back.
+    [Fact]
+    public void A_bat_gained_while_hurt_arrives_full_without_a_moment()
+    {
+        var (combat, registry) = Swarm(health: 64);
+        var moments = new List<SegmentMomentCombatEvent>();
+        registry = WithListener(registry, moments);
+
+        combat.EnqueueEffect(new ModifyMaxHealthEffectRequest(HeroId, 14, RaiseCurrent: true));
+        new CombatQueueProcessor().ResolvePendingQueues(combat, registry);
+        Apply(combat, registry, Bats, 1);
+
+        Assert.Empty(moments);
+        Assert.Equal(78, Hero(combat).Health.Current);
+        Assert.Equal(84, Hero(combat).Health.Max);
+        Assert.Equal(6, HealthSegments.Living(78, 84, HealthSegments.Count(registry, Hero(combat))));
+        Assert.Equal(8, HealthSegments.FrontHealth(78, 84, 6));
+    }
+
+    // A plain raise of the maximum while hurt makes every bat a little larger; the split moves, but no bat died.
+    [Fact]
+    public void A_plain_raise_of_the_maximum_is_no_bat_lost()
+    {
+        var (combat, registry) = Swarm(health: 57);
+        var moments = new List<SegmentMomentCombatEvent>();
+        registry = WithListener(registry, moments);
+
+        combat.EnqueueEffect(new ModifyMaxHealthEffectRequest(HeroId, 5));
+        new CombatQueueProcessor().ResolvePendingQueues(combat, registry);
+
+        Assert.Empty(moments);
+        Assert.Equal(57, Hero(combat).Health.Current);
+    }
+
     // ── fixtures ────────────────────────────────────────────────────────────────────────────────────────────
 
     private static (CombatState, CombatDefinitionRegistry) Swarm(int health, StatusDefinitionId? batsStatus = null)

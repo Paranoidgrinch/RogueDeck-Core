@@ -92,12 +92,17 @@ public sealed class ModifyMaxHealthNode<TContext> : IModifyMaxHealthNodeCore, IE
     public ICombatExpression<TContext, int> Delta { get; }
     public EffectResultKey<OrderedTargetOutcomes<ModifyMaxHealthOutcome>>? ResultKey { get; }
 
+    // A raise that arrives full: current HP rises by what the maximum gained, in the same step.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RaiseCurrent { get; }
+
     public IReadOnlyList<IEffectNode<TContext>> Children => [];
 
     public ModifyMaxHealthNode(
         ICombatantTargetSelector targetSelector,
         ICombatExpression<TContext, int> delta,
-        EffectResultKey<OrderedTargetOutcomes<ModifyMaxHealthOutcome>>? resultKey = null)
+        EffectResultKey<OrderedTargetOutcomes<ModifyMaxHealthOutcome>>? resultKey = null,
+        bool raiseCurrent = false)
     {
         ArgumentNullException.ThrowIfNull(targetSelector);
         ArgumentNullException.ThrowIfNull(delta);
@@ -105,6 +110,7 @@ public sealed class ModifyMaxHealthNode<TContext> : IModifyMaxHealthNodeCore, IE
         TargetSelector = targetSelector;
         Delta = delta;
         ResultKey = resultKey;
+        RaiseCurrent = raiseCurrent;
     }
 
     public ProducedResult? GetProducedResult() =>

@@ -98,6 +98,7 @@ public static class StudioVocabulary
         ["modifySelectedResource"] = "Pick one of the target's resource pools by rule (filter × pick) and change it by the amount.",
         ["modifyDefensivePool"] = "Change a named defensive pool (e.g. block) on the target by the amount.",
         ["modifyMaxHealth"] = "Raise or lower the target's maximum health by the amount.",
+        ["raiseMaxHealth"] = "Raise the target's maximum health by the amount, and its current health with it.",
         ["setHealth"] = "Set the target's current health to exactly the amount.",
         ["drawCards"] = "The target draws the amount of cards.",
         ["markCardInstance"] = "Put a mark on ONE COPY of a card (or take it off). The mark travels with that copy through every zone, so a rule can find it again later.",
@@ -149,7 +150,7 @@ public static class StudioVocabulary
     // sections. Parity tests assert the groups cover the catalogs exactly (every kind once, nothing extra). ──────
     public static readonly IReadOnlyList<(string Group, IReadOnlyList<string> Kinds)> NodeKindGroups =
     [
-        ("Damage & healing", ["dealDamage", "heal", "gainBlock", "modifyMaxHealth", "setHealth", "modifyDefensivePool"]),
+        ("Damage & healing", ["dealDamage", "heal", "gainBlock", "modifyMaxHealth", "raiseMaxHealth", "setHealth", "modifyDefensivePool"]),
         ("Resources", ["gainResource", "loseResource", "modifyResource", "refillResource", "modifySelectedResource"]),
         ("Statuses", ["applyStatus", "removeStatus", "cleanse", "modifyStatusStacks", "modifyStatusDuration",
             "modifyStatusCharges", "removeSelectedStatus", "modifySelectedStatusStacks", "stealSelectedStatus"]),

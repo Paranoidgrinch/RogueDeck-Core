@@ -419,7 +419,10 @@ public sealed record ModifyMaxHealthEffectRequest(
     int Delta,
     CombatantId? SourceCombatantId = null,
     CardDefinitionId? SourceCardId = null,
-    ModifyMaxHealthOutcomeSlot? OutcomeSlot = null
+    ModifyMaxHealthOutcomeSlot? OutcomeSlot = null,
+    // A raise that arrives full: current HP rises by what the maximum actually gained (a lowered maximum only
+    // clamps, as always).
+    bool RaiseCurrent = false
 ) : IEffectRequest;
 
 public sealed class ModifyMaxHealthEffectHandler : EffectRequestHandler<ModifyMaxHealthEffectRequest>
@@ -439,8 +442,10 @@ public sealed class ModifyMaxHealthEffectHandler : EffectRequestHandler<ModifyMa
 
         target.Health.SetMax(newMax);
 
-        var newCurrent = target.Health.Current;
         var appliedDelta = newMax - previousMax;
+        if (request.RaiseCurrent && appliedDelta > 0)
+            target.Health.SetCurrent(previousCurrent + appliedDelta);
+        var newCurrent = target.Health.Current;
 
         if (combat.TraceListener is not null)
             combat.Trace(new MaxHealthChangeResolvedTraceEvent(
@@ -466,8 +471,9 @@ public sealed class ModifyMaxHealthEffectHandler : EffectRequestHandler<ModifyMa
             StandardCombatLogTypes.MaxHealthChanged,
             $"Max HP of '{request.TargetCombatantId}' changed by {appliedDelta} ({previousMax} → {newMax}).");
 
-        // Segments are a share of the maximum, so moving it can bring a segment back or end one.
-        HealthSegments.NoteChange(combat, registry, target, previousCurrent, previousMax);
+        // Segments are a share of the maximum: moving it re-splits them, but nothing died or came back — no segment
+        // moment is raised here. (A bat GAINED mid-fight raises the maximum with RaiseCurrent, so it arrives full and
+        // the split lands where it was; a plain raise at partial health only makes every segment a little larger.)
     }
 }
 
