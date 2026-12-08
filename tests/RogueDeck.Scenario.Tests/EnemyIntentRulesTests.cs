@@ -60,6 +60,28 @@ public class EnemyIntentRulesTests
         return (selector, state);
     }
 
+    // A body that waits on an ally: while another LIVING enemy carries the status, the rule fires; once that ally is
+    // down, the cycle takes over again.
+    [Fact]
+    public void Ally_rule_fires_while_a_living_ally_carries_the_status()
+    {
+        var scenario = Fight(out var ogre);
+        scenario.Statuses.Add(new StatusBlueprint("ahead") { UsesStacks = true });
+        var front = new EnemyBlueprint("front") { MaxHealth = 5 };
+        front.Actions.Add(Smash);
+        front.StartingStatuses.Add(new StartingStatusSpec(new StatusDefinitionId("ahead"), 1));
+        scenario.Enemies.Add(front);
+        ogre.IntentRules.Add(new EnemyIntentRule(new AllyHasStatusCondition(new StatusDefinitionId("ahead")), Harden, Priority: 1));
+
+        var (selector, state) = Compile(scenario);
+        Assert.Equal(Harden, selector(state, OgreId, 1));
+        // The front body itself carries the status, but it has no ally that does.
+        Assert.Equal(Smash, selector(state, new CombatantId("front"), 1));
+
+        state.GetCombatant(new CombatantId("front")).SetLifecycleState(CombatantLifecycleState.Downed);
+        Assert.Equal(Smash, selector(state, OgreId, 1));
+    }
+
     [Fact]
     public void Enemy_with_no_rules_cycles_actions_identically()
     {

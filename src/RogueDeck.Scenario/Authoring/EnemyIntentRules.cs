@@ -78,6 +78,20 @@ public sealed record OpponentHasStatusCondition(StatusDefinitionId Status, int M
     }
 }
 
+// Another LIVING combatant on the acting enemy's own team carries a status with at least MinStacks stacks. E.g.
+// "while the Bearer ahead of me still stands, I wait" — a body whose turn depends on an ally being up.
+public sealed record AllyHasStatusCondition(StatusDefinitionId Status, int MinStacks = 1) : EnemyIntentCondition
+{
+    public override bool Matches(CombatState state, CombatantId self)
+    {
+        if (!state.TryGetCombatant(self, out var me) || me is null)
+            return false;
+        return state.Combatants.Any(c =>
+            c.Id != self && c.IsAlive && c.TeamId == me.TeamId
+            && c.Statuses.Any(s => s.DefinitionId == Status && s.Stacks >= MinStacks));
+    }
+}
+
 // The acting enemy's own per-fight counter compared against Value. This is the key enabler for
 // one-shot intent OVERRIDES and non-HP PHASES/ORBITS: a triggered effect bumps a counter (e.g. a
 // "pending transition" flag when a track fills, or an orbit counter each round), a high-priority intent

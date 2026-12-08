@@ -143,6 +143,7 @@ public static class RunJson
          .Register("intent.round", typeof(RoundCondition))
          .Register("intent.selfHasStatus", typeof(SelfHasStatusCondition))
          .Register("intent.opponentHasStatus", typeof(OpponentHasStatusCondition))
+         .Register("intent.allyHasStatus", typeof(AllyHasStatusCondition))
          .Register("intent.selfHasCounter", typeof(SelfHasCounterCondition))
          .Register("intent.selfResource", typeof(SelfResourceCondition))
          .Register("intent.opponentCardsPlayed", typeof(OpponentCardsPlayedCondition))
