@@ -66,6 +66,15 @@ public sealed record StatusData
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public StatusAmplificationData? Amplification { get; init; }
 
+    // "Shown count": a combatant counter of the bearer that the status's badge shows as its number, for a rule
+    // that keeps its count in a counter rather than in its own stacks ("at 3 it hits", "deal 12 in one turn").
+    // Presentation only: the engine never reads it; a frontend shows the bearer's value while it is above 0.
+    // Null = the badge shows the status's own stacks, duration or charges, and null is kept out of the wire format
+    // so documents written before the field existed round-trip byte-identically.
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ShownCounter { get; init; }
+
     public static StatusData From(StatusBlueprint status)
     {
         ArgumentNullException.ThrowIfNull(status);
