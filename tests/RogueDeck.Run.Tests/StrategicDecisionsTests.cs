@@ -105,6 +105,78 @@ public class StrategicDecisionsTests
         }
     }
 
+    // PLAYTEST 4 (2026-12-14): an act that promises every route an ambush (StrategicRoomSpec.EveryRoute) keeps it on
+    // every act it calls clean, without a whole row of ambushes; and an act that promises nothing is generated
+    // exactly as before (the defect is zero, so the repair never looks for it).
+    private static StrategicActSpec AmbushSpec(IReadOnlyList<RouteMinimum>? everyRoute) => new()
+    {
+        Rows = 16,
+        Topology = Forked,
+        LaneProfiles = [new MapLaneProfile("all", new Dictionary<MapNodeKind, int>
+        {
+            [MapNodeKind.Combat] = 8, [MapNodeKind.Event] = 3, [MapNodeKind.Elite] = 2, [MapNodeKind.Rest] = 2,
+            [MapNodeKind.Shop] = 1, [MapNodeKind.MultiCombat] = 1,
+        })],
+        Rooms = new StrategicRoomSpec
+        {
+            KindWeights = new Dictionary<MapNodeKind, int> { [MapNodeKind.Combat] = 1 },
+            RoomBudgets = new Dictionary<MapNodeKind, RoomBudget>
+            {
+                [MapNodeKind.MultiCombat] = new() { Min = 3, Target = 5, Max = 8 },
+            },
+            EveryRoute = everyRoute,
+        },
+    };
+
+    private static int FewestOf(GeneratedAct act, MapNodeKind kind)
+    {
+        var fewest = new Dictionary<NodeId, int>();
+        foreach (var row in act.Topology.Rows.Reverse())
+            foreach (var slot in row.Slots)
+            {
+                var here = act.Plan.Kinds.TryGetValue(slot.Id, out var held) && held == kind ? 1 : 0;
+                var next = act.Topology.SuccessorsOf(slot.Id);
+                fewest[slot.Id] = here + (next.Count == 0 ? 0 : next.Min(id => fewest[id]));
+            }
+        return act.Topology.EntryIds.Min(id => fewest[id]);
+    }
+
+    [Fact]
+    public void Every_route_meets_the_ambush_it_was_promised()
+    {
+        var promised = AmbushSpec([new RouteMinimum(MapNodeKind.MultiCombat, 1)]);
+        var free = AmbushSpec(null);
+        int clean = 0, dryWithout = 0;
+        for (var seed = 1; seed <= 200; seed++)
+        {
+            var act = StrategicMapGenerator.Generate(promised, seed);
+            if (act.Clean)
+            {
+                clean++;
+                Assert.True(FewestOf(act, MapNodeKind.MultiCombat) >= 1, $"seed {seed}: a clean act with a dry route");
+            }
+            if (FewestOf(StrategicMapGenerator.Generate(free, seed), MapNodeKind.MultiCombat) == 0)
+                dryWithout++;
+        }
+        Assert.True(clean >= 190, $"only {clean} of 200 acts kept every promise");
+        Assert.True(dryWithout > 50, $"without the promise only {dryWithout} of 200 acts had a dry route: the test proves nothing");
+    }
+
+    [Fact]
+    public void A_route_minimum_asks_for_a_room_that_can_be_placed()
+    {
+        Assert.Throws<ArgumentException>(() => new StrategicRoomSpec
+        {
+            KindWeights = new Dictionary<MapNodeKind, int>(),
+            EveryRoute = [new RouteMinimum(MapNodeKind.MultiCombat, 0)],
+        }.Validate());
+        Assert.Throws<ArgumentException>(() => new StrategicRoomSpec
+        {
+            KindWeights = new Dictionary<MapNodeKind, int>(),
+            EveryRoute = [new RouteMinimum(MapNodeKind.Boss, 1)],
+        }.Validate());
+    }
+
     // …and the whole generator, which retries a thin act, keeps the promise on every seed.
     [Fact]
     public void The_generator_keeps_the_fork_promise_on_every_seed()

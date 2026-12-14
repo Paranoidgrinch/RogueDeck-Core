@@ -8,12 +8,17 @@ namespace RogueDeck.Run;
 // disappointment. So they are compared LEXICOGRAPHICALLY rather than added up: no weighting of "one shortfall
 // equals how many flat forks" exists, nobody has evidence for one, and a repair that traded a promise for a
 // prettier fork would be a repair nobody asked for.
-public readonly record struct MapDefects(int Shortfall, int Forced, int PressureMissing, int ForkDeficit)
+//
+// A FIFTH, `Dodged` (playtest 4, 2026-12-14): the routes that walk round a room every route was promised
+// (StrategicRoomSpec.EveryRoute), counted. It ranks after the pressure floor and before the forks — a route that
+// dodges every ambush is a broken promise about the act, a flat fork only a disappointment — and it is the last
+// positional member so that an act promising nothing builds and compares exactly as before.
+public readonly record struct MapDefects(int Shortfall, int Forced, int PressureMissing, int ForkDeficit, int Dodged = 0)
     : IComparable<MapDefects>
 {
-    // Nothing left to fix: every promise kept, every room legal, every route over the floor, every fork above
-    // the soft target. The bit the generator's attempt loop stops on.
-    public bool None => Shortfall == 0 && Forced == 0 && PressureMissing == 0 && ForkDeficit == 0;
+    // Nothing left to fix: every promise kept, every room legal, every route over the floor and meeting what it
+    // was promised, every fork above the soft target. The bit the generator's attempt loop stops on.
+    public bool None => Shortfall == 0 && Forced == 0 && PressureMissing == 0 && Dodged == 0 && ForkDeficit == 0;
 
     public int CompareTo(MapDefects other)
     {
@@ -23,6 +28,8 @@ public readonly record struct MapDefects(int Shortfall, int Forced, int Pressure
             return Forced.CompareTo(other.Forced);
         if (PressureMissing != other.PressureMissing)
             return PressureMissing.CompareTo(other.PressureMissing);
+        if (Dodged != other.Dodged)
+            return Dodged.CompareTo(other.Dodged);
         return ForkDeficit.CompareTo(other.ForkDeficit);
     }
 
@@ -31,8 +38,9 @@ public readonly record struct MapDefects(int Shortfall, int Forced, int Pressure
     public static bool operator <=(MapDefects left, MapDefects right) => left.CompareTo(right) <= 0;
     public static bool operator >=(MapDefects left, MapDefects right) => left.CompareTo(right) >= 0;
 
-    public override string ToString() =>
-        $"short {Shortfall} · forced {Forced} · pressure {PressureMissing} · forks {ForkDeficit}";
+    public override string ToString() => Dodged == 0
+        ? $"short {Shortfall} · forced {Forced} · pressure {PressureMissing} · forks {ForkDeficit}"
+        : $"short {Shortfall} · forced {Forced} · pressure {PressureMissing} · dodged {Dodged} · forks {ForkDeficit}";
 }
 
 public enum RepairKind
@@ -212,7 +220,45 @@ public static class MapRepair
         public MapDefects Defects()
         {
             var tally = Tally();
-            return new MapDefects(Shortfall(tally), Forced(tally), PressureMissing(), ForkDeficit());
+            return new MapDefects(Shortfall(tally), Forced(tally), PressureMissing(), ForkDeficit(), Dodged());
+        }
+
+        // HOW MANY ROUTES WALK ROUND A PROMISED ROOM, over every promise (StrategicRoomSpec.EveryRoute): a count of
+        // whole routes rather than a yes or no, so the hill climb sees that closing one of three dry routes was
+        // progress. Counted by walking the rows backwards, each room remembering how many ways on from it meet the
+        // kind 0, 1, … times (capped at the promise) — no route is ever listed.
+        private int Dodged()
+        {
+            var dodged = 0L;
+            foreach (var minimum in _spec.EveryRoute ?? [])
+                dodged += RoutesShortOf(minimum.Kind, minimum.Count);
+            return (int)Math.Min(dodged, int.MaxValue);
+        }
+
+        private long RoutesShortOf(MapNodeKind kind, int count)
+        {
+            // ways[room][k]: routes from this room to the boss meeting the kind exactly k times (k < count), and
+            // ways[room][count]: those meeting it `count` times or more.
+            var ways = new Dictionary<NodeId, long[]>();
+            foreach (var row in _topology.Rows.Reverse())
+                foreach (var slot in row.Slots)
+                {
+                    var here = _slotOf.ContainsKey(slot.Id) && _kinds[slot.Id] == kind ? 1 : 0;
+                    var onward = _topology.SuccessorsOf(slot.Id);
+                    var tally = new long[count + 1];
+                    if (onward.Count == 0)
+                        tally[Math.Min(count, here)] = 1;
+                    else
+                        foreach (var next in onward)
+                            for (var met = 0; met <= count; met++)
+                                tally[Math.Min(count, met + here)] += ways[next][met];
+                    ways[slot.Id] = tally;
+                }
+            var short_ = 0L;
+            foreach (var entry in _topology.EntryIds)
+                for (var met = 0; met < count; met++)
+                    short_ += ways[entry][met];
+            return short_;
         }
 
         // How many promised rooms the act is short of, over its own budgets and its bands'. A band's promise
@@ -294,23 +340,29 @@ public static class MapRepair
             var shortfall = Shortfall(counts);
             if (shortfall != current.Shortfall)
                 return shortfall < current.Shortfall
-                    ? new MapDefects(shortfall, Forced(counts), PressureMissing(), ForkDeficit())
+                    ? new MapDefects(shortfall, Forced(counts), PressureMissing(), ForkDeficit(), Dodged())
                     : null;
 
             var forced = Forced(counts);
             if (forced != current.Forced)
                 return forced < current.Forced
-                    ? new MapDefects(shortfall, forced, PressureMissing(), ForkDeficit())
+                    ? new MapDefects(shortfall, forced, PressureMissing(), ForkDeficit(), Dodged())
                     : null;
 
             var missing = PressureMissing();
             if (missing != current.PressureMissing)
                 return missing < current.PressureMissing
-                    ? new MapDefects(shortfall, forced, missing, ForkDeficit())
+                    ? new MapDefects(shortfall, forced, missing, ForkDeficit(), Dodged())
+                    : null;
+
+            var dodged = Dodged();
+            if (dodged != current.Dodged)
+                return dodged < current.Dodged
+                    ? new MapDefects(shortfall, forced, missing, ForkDeficit(), dodged)
                     : null;
 
             var deficit = ForkDeficit();
-            return deficit < current.ForkDeficit ? new MapDefects(shortfall, forced, missing, deficit) : null;
+            return deficit < current.ForkDeficit ? new MapDefects(shortfall, forced, missing, deficit, dodged) : null;
         }
 
         // ————— what to try, and in which order —————
@@ -327,6 +379,8 @@ public static class MapRepair
                 return ForForced();
             if (defects.PressureMissing > 0)
                 return ForPressure();
+            if (defects.Dodged > 0)
+                return ForDodged();
             return ForForks();
         }
 
@@ -397,6 +451,80 @@ public static class MapRepair
                 orderby gain descending, slot.Row, slot.Column, other.Row, other.Column
                 select new Candidate(slot.Id, _kinds[other.Id], other.Id, "a route below the floor of challenge");
             return trades;
+        }
+
+        // A ROUTE THAT WALKS ROUND WHAT EVERY ROUTE WAS PROMISED. Give a room on such a route the kind — traded
+        // from a room of that kind elsewhere, so the act holds what it held, or set outright where the kind's
+        // budget has room — busiest room first: the room most dry routes pass through closes the most at once.
+        private IEnumerable<Candidate> ForDodged()
+        {
+            foreach (var minimum in _spec.EveryRoute ?? [])
+            {
+                var through = ShortThrough(minimum.Kind, minimum.Count);
+                if (through.Count == 0)
+                    continue;
+                var label = $"a route that meets fewer than {minimum.Count} {minimum.Kind}";
+                var donors = _slots.Where(slot => _kinds[slot.Id] == minimum.Kind)
+                    .OrderBy(slot => slot.Row).ThenBy(slot => slot.Column).ToList();
+                foreach (var slot in _slots
+                    .Where(slot => through.ContainsKey(slot.Id) && _kinds[slot.Id] != minimum.Kind)
+                    .OrderByDescending(slot => through[slot.Id]).ThenBy(slot => slot.Row).ThenBy(slot => slot.Column))
+                {
+                    foreach (var donor in donors)
+                        yield return new Candidate(slot.Id, minimum.Kind, donor.Id, label);
+                    yield return new Candidate(slot.Id, minimum.Kind, null, label);
+                }
+            }
+        }
+
+        // How many routes still short of the promise pass through each room that is not of the kind yet: the ways
+        // in that met it k times, times the ways on that meet it j times, for every k + j under the promise.
+        private Dictionary<NodeId, long> ShortThrough(MapNodeKind kind, int count)
+        {
+            int Here(NodeId room) => _slotOf.ContainsKey(room) && _kinds[room] == kind ? 1 : 0;
+            // into[room][k]: routes from an entry up to and including the room meeting the kind k times (capped).
+            var into = new Dictionary<NodeId, long[]>();
+            foreach (var row in _topology.Rows)
+                foreach (var slot in row.Slots)
+                {
+                    var tally = new long[count + 1];
+                    var before = _topology.PredecessorsOf(slot.Id);
+                    if (before.Count == 0)
+                        tally[Math.Min(count, Here(slot.Id))] = 1;
+                    else
+                        foreach (var previous in before)
+                            for (var met = 0; met <= count; met++)
+                                tally[Math.Min(count, met + Here(slot.Id))] += into[previous][met];
+                    into[slot.Id] = tally;
+                }
+            // onward[room][j]: routes from just after the room to the boss meeting the kind j times (capped).
+            var onward = new Dictionary<NodeId, long[]>();
+            foreach (var row in _topology.Rows.Reverse())
+                foreach (var slot in row.Slots)
+                {
+                    var tally = new long[count + 1];
+                    var after = _topology.SuccessorsOf(slot.Id);
+                    if (after.Count == 0)
+                        tally[0] = 1;
+                    else
+                        foreach (var next in after)
+                            for (var met = 0; met <= count; met++)
+                                tally[Math.Min(count, met + Here(next))] += onward[next][met];
+                    onward[slot.Id] = tally;
+                }
+            var through = new Dictionary<NodeId, long>();
+            foreach (var slot in _slots)
+            {
+                if (Here(slot.Id) == 1)
+                    continue;
+                var routes = 0L;
+                for (var k = 0; k < count; k++)
+                    for (var j = 0; k + j < count; j++)
+                        routes += into[slot.Id][k] * onward[slot.Id][j];
+                if (routes > 0)
+                    through[slot.Id] = routes;
+            }
+            return through;
         }
 
         // A FORK THAT DECIDES NOTHING. Only the rooms the choice is actually about are worth changing — the

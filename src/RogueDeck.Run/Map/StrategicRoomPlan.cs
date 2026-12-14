@@ -194,6 +194,9 @@ public sealed record StrategicRoomRules
 // What the allocator needs to know about an act, beside its topology and its flavours. Deliberately NOT a change
 // to MapGenerationSpec: the rule-based generator's spec is the v0.0.0 contract and the two generators are chosen
 // between per run, so the strategic one grows its own vocabulary. S11 folds this into the authored document.
+// A kind every route meets at least `Count` times (StrategicRoomSpec.EveryRoute).
+public sealed record RouteMinimum(MapNodeKind Kind, int Count);
+
 public sealed record StrategicRoomSpec
 {
     // BaseActWeight: the act's own table, exactly the existing `MapGenerationSpec.KindWeights`.
@@ -235,10 +238,26 @@ public sealed record StrategicRoomSpec
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public MapNodeKind? PreBossKind { get; init; }
 
+    // WHAT EVERY ROUTE MUST MEET (playtest 4, 2026-12-14: "the game hardly ever makes you take a fight with several
+    // enemies"): a kind, and how many rooms of it every complete route passes at least. Not placed by the allocator
+    // but kept by the repair (MapRepair, the `Dodged` defect), which moves rooms of the kind onto the routes that
+    // walk round them — so the act still decides WHERE a route meets them, and its forks keep their contrast,
+    // which a whole row of one kind would take away. Null (the default) promises nothing.
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<RouteMinimum>? EveryRoute { get; init; }
+
     public void Validate()
     {
         ArgumentNullException.ThrowIfNull(KindWeights);
         ArgumentNullException.ThrowIfNull(RoomBudgets);
+        foreach (var minimum in EveryRoute ?? [])
+        {
+            if (minimum is null || minimum.Count < 1)
+                throw new ArgumentException("A route minimum asks for at least one room.", nameof(EveryRoute));
+            if (minimum.Kind is MapNodeKind.Boss or MapNodeKind.Mimic)
+                throw new ArgumentException($"A route cannot be promised a {minimum.Kind} room.", nameof(EveryRoute));
+        }
         ArgumentNullException.ThrowIfNull(DepthBands);
         ArgumentNullException.ThrowIfNull(RoleMinimumDepthPercent);
         ArgumentNullException.ThrowIfNull(RoleMaximumDepthPercent);
