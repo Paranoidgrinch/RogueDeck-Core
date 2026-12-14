@@ -196,6 +196,7 @@ public interface IDealDamageNodeCore : INativeEffectOperationNode
     bool IgnoresBlock => false;
     ElementId? Element => null;
     DamageKind Kind => DamageKind.Direct;
+    bool Flat => false;
     Type INativeEffectOperationNode.ProducedEffectRequestType => typeof(DealDamageEffectRequest);
 }
 

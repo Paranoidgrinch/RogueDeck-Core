@@ -623,7 +623,8 @@ internal sealed class DealDamageNodeExecutor : IEffectNodeExecutor
                 Kind: typed.Kind,
                 IgnoresBlock: typed.IgnoresBlock,
                 Element: typed.Element,
-                OutcomeSlot: slots?[i]));
+                OutcomeSlot: slots?[i],
+                Flat: typed.Flat));
 
         if (typed.ResultKey is { } key)
         {

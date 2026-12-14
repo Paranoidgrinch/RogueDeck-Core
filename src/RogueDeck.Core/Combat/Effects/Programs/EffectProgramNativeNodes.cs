@@ -20,6 +20,11 @@ public sealed class DealDamageNode<TContext> : IDealDamageNodeCore, IEffectNode<
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public DamageKind Kind { get; }
 
+    // A flat hit skips the dealer's own damage modifiers (DealDamageEffectRequest.Flat). Serialized only when set.
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Flat { get; }
+
     public IReadOnlyList<IEffectNode<TContext>> Children => [];
 
     public DealDamageNode(
@@ -28,7 +33,8 @@ public sealed class DealDamageNode<TContext> : IDealDamageNodeCore, IEffectNode<
         EffectResultKey<OrderedTargetOutcomes<DamageOutcome>>? resultKey = null,
         bool ignoresBlock = false,
         ElementId? element = null,
-        DamageKind kind = DamageKind.Direct)
+        DamageKind kind = DamageKind.Direct,
+        bool flat = false)
     {
         ArgumentNullException.ThrowIfNull(targetSelector);
         ArgumentNullException.ThrowIfNull(amount);
@@ -39,6 +45,7 @@ public sealed class DealDamageNode<TContext> : IDealDamageNodeCore, IEffectNode<
         IgnoresBlock = ignoresBlock;
         Element = element;
         Kind = kind;
+        Flat = flat;
     }
 
     public ProducedResult? GetProducedResult() =>

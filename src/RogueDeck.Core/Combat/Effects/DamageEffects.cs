@@ -37,7 +37,12 @@ public sealed record DealDamageEffectRequest(
     // biting. No rule reads it and no rule may: it exists so the damage trace can NAME the thing that took
     // the health, because "damage over time from nobody" was the largest single entry on the first receipt
     // this project ever printed (P2) and an entry nobody can name is not an answer.
-    StatusDefinitionId? SourceStatusId = null
+    StatusDefinitionId? SourceStatusId = null,
+    // A FLAT hit (playtest 4, 2026-12-14: "relics deal flat damage, without the hero's modifiers"): the attacker's own
+    // modifiers — the Source stage: Strength, Weak, every passive on the one dealing it — are skipped; the target's
+    // (Vulnerable/Liable, resistances) and the global ones still apply. The source stays the source, so the hit is
+    // still credited, logged and heard as the attacker's.
+    bool Flat = false
 ) : IEffectRequest;
 
 public sealed class DealDamageEffectHandler : EffectRequestHandler<DealDamageEffectRequest>
@@ -335,6 +340,8 @@ public sealed class DealDamageEffectHandler : EffectRequestHandler<DealDamageEff
         // Within each stage, modifiers are already sorted by Priority then ModifierId.
         foreach (var stage in DamageEffectsInternals.Stages)
         {
+            if (dealDamage.Flat && stage == DamageModifierStage.Source)
+                continue;
             foreach (var modifier in modifiers)
             {
                 if (modifier.Stage != stage)
