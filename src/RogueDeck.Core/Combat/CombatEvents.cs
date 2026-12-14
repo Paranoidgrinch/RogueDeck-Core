@@ -75,11 +75,15 @@ public sealed record CardCostPaidCombatEvent(
     CardInstanceId? CardInstanceId,
     IReadOnlyCollection<CalculatedResourceCost> Costs
 ) : ICombatEvent;
+// Price: what the card cost to play this time — its printed cost after every discount and surcharge, before a
+// Pledge left part of it unpaid. A rule about "the cost of the card you played" reads this, not the printed cost
+// (playtest 4, 2026-12-14: an Act III law compared printed costs while the player saw upgraded and discounted ones).
 public sealed record CardPlayedCombatEvent(
     CardDefinitionId CardDefinitionId,
     CombatantId SourceCombatantId,
     CombatantId? TargetCombatantId,
-    CardInstanceId? CardInstanceId = null
+    CardInstanceId? CardInstanceId = null,
+    IReadOnlyCollection<CalculatedResourceCost>? Price = null
 ) : ICombatEvent;
 
 public sealed record CardsDrawnCombatEvent(

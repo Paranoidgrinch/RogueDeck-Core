@@ -123,6 +123,7 @@ public sealed class CombatCardPlayProcessor
         var costsToPay = CalculateCosts(combat, registry, card, source, targetCombatantId, cardInstanceId, trace: true);
 
         EnsureCostsCanBePaid(source, card, costsToPay);
+        var price = costsToPay;
 
         // A PLEDGE card is played on credit: what the owner cannot cover is left unpaid, and the shortfall is
         // written to the payer BEFORE anything the card does, so its own program can read it ("counter") and
@@ -156,7 +157,8 @@ public sealed class CombatCardPlayProcessor
                     CardDefinitionId: card.Id,
                     SourceCombatantId: source.Id,
                     TargetCombatantId: targetCombatantId,
-                    CardInstanceId: cardInstanceId));
+                    CardInstanceId: cardInstanceId,
+                    Price: price));
         }
 
         // Redacted substrate: if the played instance carries a next-play output-scale mark, read + consume it

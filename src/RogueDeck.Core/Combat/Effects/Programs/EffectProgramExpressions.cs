@@ -2192,6 +2192,59 @@ public sealed class TriggerEventIsReplicatedExpression<TContext> : ICombatExpres
         };
 }
 
+// What a card would cost to play RIGHT NOW, in one resource — every modifier applied, its upgrade's own cost, a
+// relic's reduction, a per-copy delta — the price the player sees on it (CombatCardPlayProcessor.PreviewCosts). 0 when the card or
+// its owner cannot be found. CardCostExpression and CardInstanceBaseCostExpression read the PRINTED cost instead
+// (playtest 4, 2026-12-14: an Act III law read printed costs while the cards in hand showed other prices).
+public sealed class CardCurrentCostExpression<TContext> : ICombatExpression<TContext, int>
+    where TContext : class
+{
+    public ICardInstanceExpression<TContext> Card { get; }
+    public ResourceId Resource { get; }
+
+    public CardCurrentCostExpression(ICardInstanceExpression<TContext> card, ResourceId resource)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        Card = card;
+        Resource = resource;
+    }
+
+    public int Evaluate(EffectExecutionContext<TContext> context, CombatState combat)
+    {
+        ArgumentNullException.ThrowIfNull(combat);
+        if (Card.Evaluate(context, combat) is not { } instanceId || combat.DefinitionRegistry is not { } registry)
+            return 0;
+        foreach (var (owner, zones) in combat.CardZonesByCombatant)
+        {
+            if (!zones.ContainsCard(instanceId))
+                continue;
+            if (!registry.TryGetCard(zones.GetCard(instanceId).DefinitionId, out var definition) || definition is null
+                || !combat.TryGetCombatant(owner, out var holder) || holder is null)
+                return 0;
+            return CombatCardPlayProcessor.PreviewCosts(combat, registry, definition, holder, cardInstanceId: instanceId)
+                .Where(cost => cost.ResourceId == Resource).Sum(cost => cost.Amount);
+        }
+        return 0;
+    }
+}
+
+// What the card whose play fired this trigger cost to play, in one resource: its printed cost after every discount
+// and surcharge (an upgrade's own cost, a relic's reduction, a per-copy delta), as the player saw it on the card.
+// 0 for a free card and for every event that is no card play. CardInstanceBaseCostExpression is the other question
+// — the cost class printed on the card — and stays for rules that ask that one.
+public sealed class TriggerEventPaidCostExpression<TContext> : ICombatExpression<TContext, int>
+    where TContext : class
+{
+    public ResourceId Resource { get; }
+
+    public TriggerEventPaidCostExpression(ResourceId resource) => Resource = resource;
+
+    public int Evaluate(EffectExecutionContext<TContext> context, CombatState combat) =>
+        context.SourceContext is CardPlayedTriggeredEffectContext played && played.CombatEvent.Price is { } price
+            ? price.Where(cost => cost.ResourceId == Resource).Sum(cost => cost.Amount)
+            : 0;
+}
+
 // True when the status the triggering event is about is the named one — "did THIS status move?".
 // A status-borne rule cannot otherwise tell which status changed, because the event is not addressable from
 // the program; the alternative is the per-status counter mirror, which needs one counter per status watched.
