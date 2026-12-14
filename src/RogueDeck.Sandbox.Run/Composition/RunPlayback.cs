@@ -102,6 +102,10 @@ public sealed class RunPlayback(Action onChanged, IMetaStore? metaStore = null) 
             // resumes standing in the act it was saved in — a save taken in act three must not come back in
             // act one's map.
             content => RestoreInItsAct(blueprint, save, content),
+            // ⚠ THE SAVED CHARACTER, not the blueprint's default start: without it the display names were built
+            // from the default hero, and every Lieutenant resumed from a save was called "The Bureaucrat" in her
+            // fights and in the shop from then on (playtest 4, 2026-12-14).
+            characterId: save.CharacterId,
             // The save knows the real party shape (the run may have been started as a roster character
             // with its own party) — don't guess from the blueprint's default start.
             partyOverride: save.Party.Count > 1);
