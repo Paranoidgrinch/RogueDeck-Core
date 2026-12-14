@@ -41,6 +41,22 @@ public class RewardUpgradeChanceTests
         Assert.Equal(30, Assert.IsType<PoolRewardSource>(back).UpgradeChancePercent);
     }
 
+    // PLAYTEST 4 (2026-12-14): an ambush pays three cards, two of them upgraded — for certain, not by chance.
+    [Fact]
+    public void A_sure_count_of_offers_comes_upgraded_and_round_trips()
+    {
+        var source = new PoolRewardSource(Cards(0).Pool, 3) { UpgradedCount = 2 };
+        for (var seed = 1; seed <= 50; seed++)
+        {
+            var offers = source.Generate(Run(seed));
+            Assert.Equal(3, offers.Count);
+            Assert.Equal(2, offers.Count(o => o.Grant.OfType<AddCardToDeckRunEffect>().Single().UpgradeLevel == 1));
+        }
+        var options = RunJson.CreateOptions();
+        var back = RunJson.FromJson<IRewardSource>(RunJson.ToJson<IRewardSource>(source, options), options);
+        Assert.Equal(2, Assert.IsType<PoolRewardSource>(back).UpgradedCount);
+    }
+
     [Fact]
     public void An_upgraded_offer_adds_an_upgraded_card()
     {

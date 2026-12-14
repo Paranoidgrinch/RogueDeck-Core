@@ -57,6 +57,14 @@ public sealed class PoolRewardSource : IRewardSource
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int UpgradeChancePercent { get; init; }
 
+    // How many of the drawn card offers come improved for certain (playtest 4, 2026-12-14: an ambush pays "three
+    // cards, two of them upgraded"); the rest roll UpgradeChancePercent as before. The first ones drawn are the
+    // sure ones, and the draw is random, so which two is too. 0 (the default) stays out of the wire format, and a
+    // source without it rolls exactly the numbers it always rolled.
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int UpgradedCount { get; init; }
+
     public PoolRewardSource(RunPool<RewardOffer> pool, int count)
     {
         ArgumentNullException.ThrowIfNull(pool);
@@ -73,10 +81,12 @@ public sealed class PoolRewardSource : IRewardSource
             && CharacterContent.AllowsOffer(run, e.Value.Tags)).ToList();
         var pool = open.Count == Pool.Entries.Count ? Pool : new RunPool<RewardOffer>(open);
         var drawn = open.Count == 0 ? [] : pool.DrawMany(run, Math.Clamp(Count, 0, pool.Entries.Count));
-        if (UpgradeChancePercent <= 0)
+        if (UpgradeChancePercent <= 0 && UpgradedCount <= 0)
             return drawn;
+        var sure = UpgradedCount;
         return drawn.Select(offer =>
-            offer.Grant.Any(g => g is AddCardToDeckRunEffect { UpgradeLevel: 0 }) && run.NextRandom(100) < UpgradeChancePercent
+            offer.Grant.Any(g => g is AddCardToDeckRunEffect { UpgradeLevel: 0 })
+                && (sure-- > 0 || (UpgradeChancePercent > 0 && run.NextRandom(100) < UpgradeChancePercent))
                 ? offer with
                 {
                     Id = offer.Id + "+",
