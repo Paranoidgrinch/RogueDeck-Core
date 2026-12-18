@@ -22,6 +22,9 @@ public enum StatusPick
 {
     First,  // deterministic: the Index-th eligible status in owner order (a pure read)
     Random, // uniform via the combat RNG (deterministic by seed; advances the RNG step)
+    // deterministic: the eligible status with the most stacks, the first in owner order on a tie ("your largest
+    // debuff"). Appended, so the names and numbers above keep their meaning on the wire.
+    MostStacks,
 }
 
 // A reusable, serializable description of "which one status instance on a combatant". Shared by every op that
@@ -87,6 +90,12 @@ public static class StatusSelection
                 var index = CombatRandom.CreateShuffledIndexes(matches.Count, combat.RandomSeed, combat.RandomStep)[0];
                 combat.AdvanceRandomStep();
                 return matches[index].Id;
+            case StatusPick.MostStacks:
+                var largest = matches[0];
+                foreach (var status in matches)
+                    if (status.Stacks > largest.Stacks)
+                        largest = status;
+                return largest.Id;
             default: // First
                 return spec.Index >= 0 && spec.Index < matches.Count ? matches[spec.Index].Id : null;
         }

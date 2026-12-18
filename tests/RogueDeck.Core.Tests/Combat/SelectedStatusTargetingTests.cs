@@ -65,6 +65,22 @@ public class SelectedStatusTargetingTests
         Assert.Equal(PoisonId, remaining.DefinitionId); // the 2nd debuff (Burn) was removed
     }
 
+    // "Your largest debuff" (Basin of Black Natron, relic pass 2026-12-18): the one with the most stacks.
+    [Fact]
+    public void Most_stacks_picks_the_largest_matching_status()
+    {
+        var registry = CreateRegistry();
+        var combat = CombatTestFactory.CreateCombatWithHeroAndGoblin();
+        ApplyStatus(combat, registry, GoblinId, BurnId, 2);   // debuff #0
+        ApplyStatus(combat, registry, GoblinId, PoisonId, 5); // debuff #1, the largest
+
+        RunModifySelected(combat, registry, new StatusSelectionSpec(StatusPolarityFilter.Debuff, StatusPick.MostStacks), -1);
+
+        var statuses = combat.GetCombatant(GoblinId).Statuses;
+        Assert.Equal(4, statuses.Single(s => s.DefinitionId == PoisonId).Stacks);
+        Assert.Equal(2, statuses.Single(s => s.DefinitionId == BurnId).Stacks);
+    }
+
     // "Another negative Status" (Sanguine Errata, 2026-09-28): the kind just put down is not a candidate.
     [Fact]
     public void Except_keeps_one_kind_out_of_the_pick()
