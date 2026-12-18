@@ -40,8 +40,8 @@ public sealed class ShopShelf
 
         // The services on offer are the shop's own plus whatever the player is wearing that brings one along
         // (a relic that sells you tea in every shop). A worn service the shop already lists is not doubled.
-        _services = shop.Services?.ToList() ?? new List<ShopService>();
-        foreach (var granted in run.ActiveShopServices)
+        _services = shop.Services?.Where(service => service.OfferedIn(run)).ToList() ?? new List<ShopService>();
+        foreach (var granted in run.ActiveShopServices.Where(service => service.OfferedIn(run)))
             if (!_services.Any(service => string.Equals(service.Id, granted.Id, StringComparison.Ordinal)))
                 _services.Add(granted);
 

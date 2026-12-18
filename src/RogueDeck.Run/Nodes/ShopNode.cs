@@ -69,9 +69,22 @@ public sealed record ShopService(
     // the service's id (UsesCounter). Default 0 stays out of the wire format and prices as it always did.
     [property: System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    int PriceStep = 0)
+    int PriceStep = 0,
+    // Not offered while this ACT flag is set (RunState.ActFlags, cleared as every act begins): a service that is good
+    // "once per act" sets the flag when it is used (SetActFlagRunEffect). Null — every service written before this —
+    // is always offered, and stays out of the wire format.
+    [property: System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? UnlessActFlag = null)
 {
     public static RunCounterId UsesCounter(string serviceId) => new($"shop.{serviceId}.uses");
+
+    // Whether the service is on offer in this run right now.
+    public bool OfferedIn(RunState run)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        return UnlessActFlag is null || !run.HasActFlag(new RunFlagId(UnlessActFlag));
+    }
 
     // The price before any worn rule bends it: the base, plus a step for every earlier use in this run.
     public int BasePriceIn(RunState run)

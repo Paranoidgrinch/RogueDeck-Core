@@ -191,6 +191,32 @@ public class ShopStockTests
     private static ShopEntry CaseItem() =>
         new("case", Gold, 50, [new AddShopStockRunEffect("relics")], Kind: ShopEntryKinds.Relic);
 
+    // "Once per act" (Lantern Glass, relic pass 2026-12-18): a worn service that names an act flag is not offered
+    // while the flag is set, and the flag dies with the act.
+    [Fact]
+    public void A_service_waits_out_the_act_while_its_act_flag_is_set()
+    {
+        var run = NewRun(500);
+        run.AddRelic(new RelicInstance(new RelicDefinition(new RelicId("lantern"), "Lantern Glass",
+            shopServices: [new ShopService("lantern", Gold, 0, [], UnlessActFlag: "lantern_used")])));
+        var shop = new ShopDefinition([], OfferCount: 0);
+
+        Assert.Contains(new ShopShelf(run, shop).Services, service => service.Id == "lantern");
+        run.SetActFlag(new RunFlagId("lantern_used"), true);
+        Assert.DoesNotContain(new ShopShelf(run, shop).Services, service => service.Id == "lantern");
+        run.SetActFlag(new RunFlagId("lantern_used"), false);
+        Assert.Contains(new ShopShelf(run, shop).Services, service => service.Id == "lantern");
+    }
+
+    [Fact]
+    public void A_services_act_flag_round_trips_and_stays_off_the_wire_when_unset()
+    {
+        var plain = new ShopService("plain", Gold, 0, []);
+        Assert.DoesNotContain("UnlessActFlag", JsonSerializer.Serialize(plain, Options), StringComparison.Ordinal);
+        var once = plain with { UnlessActFlag = "x" };
+        Assert.Equal("x", JsonSerializer.Deserialize<ShopService>(JsonSerializer.Serialize(once, Options), Options)!.UnlessActFlag);
+    }
+
     private static RunState NewRun(int gold, int hp = 30)
     {
         var run = new RunState(new RunId("run"), new HealthState(hp, 40), new RunMap(Array.Empty<Node>()));
