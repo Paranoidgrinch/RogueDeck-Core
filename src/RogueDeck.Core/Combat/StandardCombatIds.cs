@@ -86,6 +86,12 @@ public static class StandardCombatIds
     public static TagId ReserveTag(ResourceId resource) => new(ReserveTagPrefix + resource.value);
     public static readonly CounterId PledgeShortfallCounter = new("standard.pledge_shortfall");
 
+    // How much of the last paid cost came out of a RESERVE rather than the pool, written to the payer before the
+    // card's program runs (0 when the pool covered it; never written by a payer whose reserve has not yet paid). The reserve is spent out of sight of any
+    // event, and the cost-paid event is heard only after the card has acted — too late for a rule about "whenever
+    // the reserve pays for a card" when the card itself fills the reserve again (BnB's Ember Box, 2026-12-18).
+    public static readonly CounterId ReservePaidCounter = new("standard.reserve_paid");
+
     // A per-instance MARK, not a definition tag: this copy of the card was made for this fight only (a Temporary
     // copy). Played, it goes to the Exhaust pile whatever its definition says.
     public static readonly TagId TemporaryCopyMark = new("temporary_copy");

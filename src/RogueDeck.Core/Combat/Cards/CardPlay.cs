@@ -613,6 +613,7 @@ public sealed class CombatCardPlayProcessor
         CombatantState source,
         IReadOnlyCollection<CalculatedResourceCost> costsToPay)
     {
+        var fromReserve = 0;
         foreach (var cost in costsToPay)
         {
             var resource = source.Resources[cost.ResourceId];
@@ -622,6 +623,7 @@ public sealed class CombatCardPlayProcessor
             var owed = cost.Amount - fromPool;
             if (owed <= 0)
                 continue;
+            fromReserve += owed;
             var tag = StandardCombatIds.ReserveTag(cost.ResourceId);
             foreach (var reserve in source.Statuses.Where(status => status.Tags.Contains(tag)).ToList())
             {
@@ -635,6 +637,9 @@ public sealed class CombatCardPlayProcessor
                     reserve.SetStacks(reserve.Stacks - taken);
             }
         }
+        // Written only once a reserve has paid at all, so a fight that never touches one keeps the state it had.
+        if (fromReserve > 0 || source.GetCounter(StandardCombatIds.ReservePaidCounter) != 0)
+            source.SetCounter(StandardCombatIds.ReservePaidCounter, fromReserve);
     }
 }
 
