@@ -81,6 +81,23 @@ public class SelectedStatusTargetingTests
         Assert.Equal(2, statuses.Single(s => s.DefinitionId == BurnId).Stacks);
     }
 
+    // "Your latest buff" (Star Table, relic pass 2026-12-18): the last one gained.
+    [Fact]
+    public void Last_picks_the_status_gained_most_recently()
+    {
+        var registry = CreateRegistry();
+        var combat = CombatTestFactory.CreateCombatWithHeroAndGoblin();
+        ApplyStatus(combat, registry, GoblinId, StrengthId, 2);
+        ApplyStatus(combat, registry, GoblinId, PoisonId, 1);
+        ApplyStatus(combat, registry, GoblinId, DexterityId, 3);   // the latest buff
+
+        RunModifySelected(combat, registry, new StatusSelectionSpec(StatusPolarityFilter.Buff, StatusPick.Last), 1);
+
+        var statuses = combat.GetCombatant(GoblinId).Statuses;
+        Assert.Equal(4, statuses.Single(s => s.DefinitionId == DexterityId).Stacks);
+        Assert.Equal(2, statuses.Single(s => s.DefinitionId == StrengthId).Stacks);
+    }
+
     // "Another negative Status" (Sanguine Errata, 2026-09-28): the kind just put down is not a candidate.
     [Fact]
     public void Except_keeps_one_kind_out_of_the_pick()

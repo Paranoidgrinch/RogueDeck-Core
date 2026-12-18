@@ -25,6 +25,9 @@ public enum StatusPick
     // deterministic: the eligible status with the most stacks, the first in owner order on a tie ("your largest
     // debuff"). Appended, so the names and numbers above keep their meaning on the wire.
     MostStacks,
+    // deterministic: the last eligible status in owner order — the one gained most recently ("your latest buff"; a
+    // status that merged into one already worn keeps the place it was first given).
+    Last,
 }
 
 // A reusable, serializable description of "which one status instance on a combatant". Shared by every op that
@@ -90,6 +93,8 @@ public static class StatusSelection
                 var index = CombatRandom.CreateShuffledIndexes(matches.Count, combat.RandomSeed, combat.RandomStep)[0];
                 combat.AdvanceRandomStep();
                 return matches[index].Id;
+            case StatusPick.Last:
+                return matches[^1].Id;
             case StatusPick.MostStacks:
                 var largest = matches[0];
                 foreach (var status in matches)

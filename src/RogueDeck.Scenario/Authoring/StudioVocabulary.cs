@@ -359,6 +359,7 @@ public static class StudioVocabulary
         ["StatusPolarityFilter.Debuff"] = "debuffs only",
         ["StatusPick.First"] = "first in the list",
         ["StatusPick.MostStacks"] = "the one with the most stacks",
+        ["StatusPick.Last"] = "the last one gained",
         ["ResourcePick.First"] = "first in the list",
         // Custom-status authoring enums (EffectVocabulary + status definition enums).
         ["TriggerEvent.TurnStarted"] = "the bearer's turn starts",
