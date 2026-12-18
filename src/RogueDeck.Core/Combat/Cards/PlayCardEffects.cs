@@ -130,6 +130,7 @@ public sealed class UseActionEffectHandler : EffectRequestHandler<UseActionEffec
             return;
         }
 
+        ActionUses.Record(combat, player, action);
         CombatCardPlayProcessor.EnqueueCardPlayEffects(
             combat, registry, action, player, request.TargetCombatantId, null);
         Report(request, used: true);

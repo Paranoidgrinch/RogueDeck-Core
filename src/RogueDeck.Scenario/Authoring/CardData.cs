@@ -40,6 +40,20 @@ public sealed record CardData
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsAction { get; init; }
 
+    // An action a status lends its wearer (CardDefinition.GrantedBy), and how often an action may be used in a
+    // fight and in a turn (0 = no limit). All three kept out of the wire format when unset.
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? GrantedBy { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int UsesPerCombat { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int UsesPerTurn { get; init; }
+
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ICombatExpression<CardPlayContext, bool>? PlayCondition { get; init; }
@@ -74,6 +88,9 @@ public sealed record CardData
             PlayedCardDestinationZone = card.PlayedCardDestinationZone,
             QueueOnPlay = card.QueueOnPlay,
             IsAction = card.IsAction,
+            GrantedBy = card.GrantedBy,
+            UsesPerCombat = card.UsesPerCombat,
+            UsesPerTurn = card.UsesPerTurn,
             PlayCondition = card.PlayCondition,
             Wand = card.Wand,
             Form = card.Form,
@@ -94,6 +111,9 @@ public sealed record CardData
             PlayedCardDestinationZone = PlayedCardDestinationZone,
             QueueOnPlay = QueueOnPlay,
             IsAction = IsAction,
+            GrantedBy = GrantedBy,
+            UsesPerCombat = UsesPerCombat,
+            UsesPerTurn = UsesPerTurn,
             PlayCondition = PlayCondition,
             Wand = Wand,
             Form = Form,

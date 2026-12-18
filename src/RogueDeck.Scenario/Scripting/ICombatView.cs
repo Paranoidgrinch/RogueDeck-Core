@@ -50,6 +50,14 @@ public interface ICombatView
             CombatCardPlayProcessor.PreviewCosts(State, Registry, definition, hero, cardInstanceId: cardInstanceId));
     }
     bool CanUse(CardDefinitionId actionId, CombatantId? target = null);
+
+    // How many more times the hero may use this action right now (the fight's and the turn's allowance, whichever
+    // is smaller); null when it has no limit (ActionUses).
+    int? ActionUsesLeft(CardDefinitionId actionId) =>
+        Registry.CardDefinitions.TryGetValue(actionId, out var action) && State.TryGetCombatant(HeroId, out var hero)
+            && hero is not null
+            ? ActionUses.Left(State, hero, action)
+            : null;
     IReadOnlyList<CalculatedResourceCost> ActionCost(CardDefinitionId actionId, CombatantId? target = null);
     Foresight? Foresee();
 

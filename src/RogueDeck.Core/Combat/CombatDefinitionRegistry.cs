@@ -95,6 +95,21 @@ public sealed class CombatDefinitionRegistry
 
     public EffectNodeExecutorRegistry EffectNodeExecutors => _nodeExecutorRegistry;
 
+    // The actions each status lends its wearer (CardDefinition.GrantedBy), in id order — worked out once, on the
+    // first question, since the library never changes after the build.
+    private ImmutableDictionary<StatusDefinitionId, ImmutableArray<CardDefinitionId>>? _grantedActions;
+
+    public IReadOnlyList<CardDefinitionId> ActionsGrantedBy(StatusDefinitionId status)
+    {
+        _grantedActions ??= _cardDefinitions.Values
+            .Where(card => card.IsAction && card.GrantedBy is not null)
+            .GroupBy(card => card.GrantedBy!.Value)
+            .ToImmutableDictionary(
+                group => group.Key,
+                group => group.Select(card => card.Id).OrderBy(id => id.value, StringComparer.Ordinal).ToImmutableArray());
+        return _grantedActions.TryGetValue(status, out var actions) ? actions : [];
+    }
+
     // The collections as they really are, immutable. Internal because they exist for ONE caller:
     // CombatDefinitionRegistryBuilder starting a new builder from this built registry (see its base-registry
     // constructor). It adds to these rather than copying them out, which is the whole point: adding a handful

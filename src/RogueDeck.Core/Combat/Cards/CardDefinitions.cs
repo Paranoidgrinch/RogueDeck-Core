@@ -42,6 +42,16 @@ public sealed class CardDefinition
     // a card's. False for every card.
     public bool IsAction { get; init; }
 
+    // AN ACTION LENT BY A STATUS (a relic's "once a fight, you may…"): its user may use it only while wearing this
+    // status, and it is that user's action without being one of the character's own. Null for every card and for
+    // a character's own actions.
+    public StatusDefinitionId? GrantedBy { get; init; }
+
+    // HOW OFTEN AN ACTION MAY BE USED: in one fight, and in one turn (ActionUses). 0 = no limit, which is every card
+    // and every action written before the limits existed.
+    public int UsesPerCombat { get; init; }
+    public int UsesPerTurn { get; init; }
+
     // WHEN IT MAY BE PLAYED OR USED at all ("only while the pot is full"). Evaluated against the play's own
     // context before anything is paid; null ⇒ always.
     public ICombatExpression<CardPlayContext, bool>? PlayCondition { get; init; }
@@ -118,6 +128,9 @@ public sealed class CardDefinitionBuilder
 
     // A character action rather than a card (see CardDefinition.IsAction), and when it may be played/used.
     public bool IsAction { get; set; }
+    public StatusDefinitionId? GrantedBy { get; set; }
+    public int UsesPerCombat { get; set; }
+    public int UsesPerTurn { get; set; }
     public ICombatExpression<CardPlayContext, bool>? PlayCondition { get; set; }
     public WandImprint? Wand { get; set; }
     public FormSheet? Form { get; set; }
@@ -171,6 +184,9 @@ public sealed class CardDefinitionBuilder
             QueueOnPlay)
         {
             IsAction = IsAction,
+            GrantedBy = GrantedBy,
+            UsesPerCombat = UsesPerCombat,
+            UsesPerTurn = UsesPerTurn,
             PlayCondition = PlayCondition,
             Wand = Wand,
             Form = Form,

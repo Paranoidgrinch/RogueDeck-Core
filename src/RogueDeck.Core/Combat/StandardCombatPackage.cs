@@ -59,6 +59,7 @@ public sealed class StandardCombatPackage : ICombatPackage
         registry.RegisterCardPlayValidator(new UnplayableCardPlayValidator());
         registry.RegisterCardPlayValidator(new StunCardPlayValidator());
         registry.RegisterCardPlayValidator(new PlayConditionCardPlayValidator());
+        registry.RegisterCardPlayValidator(new ActionUseCardPlayValidator());
         registry.RegisterCardPlayValidator(new OneAttackPerTurnCardPlayValidator());
         registry.RegisterCardPlayValidator(new DecreeCardPlayValidator());
 

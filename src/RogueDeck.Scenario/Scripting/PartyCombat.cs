@@ -172,10 +172,14 @@ public sealed class PartyCombat
 
     // One member's own actions in this fight (its character's: HeroBlueprint.Actions for the hero, the projected
     // AllyBlueprint.Actions for everyone else), in the order the character lists them.
+    // Then those the statuses it wears lend it (ActionUses).
     public IReadOnlyList<CardDefinitionId> ActionsOf(CombatantId memberId) =>
-        memberId == _compiled.Hero.CombatantId
-            ? _compiled.Hero.Actions
-            : _compiled.Allies.FirstOrDefault(a => a.CombatantId == memberId)?.Actions ?? [];
+        ActionUses.Of(
+            memberId == _compiled.Hero.CombatantId
+                ? _compiled.Hero.Actions
+                : _compiled.Allies.FirstOrDefault(a => a.CombatantId == memberId)?.Actions ?? [],
+            _registry,
+            _combat.TryGetCombatant(memberId, out var member) ? member : null);
 
     // Whether a member could use one of its actions right now: it is that member's, it is in the phase, a rule
     // allows it, and the member can pay for it.

@@ -84,6 +84,9 @@ public sealed class CardBlueprint
     // "Queue: …" — the card is played now and resolves at the next resolution window.
     public bool QueueOnPlay { get; set; }
     public bool IsAction { get; set; }
+    public string? GrantedBy { get; set; }
+    public int UsesPerCombat { get; set; }
+    public int UsesPerTurn { get; set; }
     public ICombatExpression<CardPlayContext, bool>? PlayCondition { get; set; }
     public WandImprint? Wand { get; set; }
     public FormSheet? Form { get; set; }
@@ -115,6 +118,9 @@ public sealed class CardBlueprint
             PlayedCardDestinationZone = PlayedCardDestinationZone,
             QueueOnPlay = QueueOnPlay,
             IsAction = IsAction,
+            GrantedBy = GrantedBy is null ? null : new StatusDefinitionId(GrantedBy),
+            UsesPerCombat = UsesPerCombat,
+            UsesPerTurn = UsesPerTurn,
             PlayCondition = PlayCondition,
             Wand = Wand,
             Form = Form,

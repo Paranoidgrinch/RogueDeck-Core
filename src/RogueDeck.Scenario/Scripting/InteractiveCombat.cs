@@ -177,8 +177,11 @@ public sealed class InteractiveCombat : ICombatView
     // a RULE that forbids the play (a decree capping the turn's cards, a rule about what may follow what,
     // a stun, a curse) is not, and a card that is refused only when it is clicked is a rule the player was
     // never shown.
-    // The hero's own actions in this fight (HeroBlueprint.Actions), in the order the character lists them.
-    public IReadOnlyList<CardDefinitionId> Actions => _compiled.Hero.Actions;
+    // The hero's actions in this fight: its character's own (HeroBlueprint.Actions), in the order the character
+    // lists them, then those the statuses it wears lend it (a relic's "once a fight, you may…", ActionUses).
+    public IReadOnlyList<CardDefinitionId> Actions =>
+        ActionUses.Of(_compiled.Hero.Actions, _registry,
+            _combat.TryGetCombatant(_heroId, out var hero) ? hero : null);
 
     // Whether an action could be used right now: it is the hero's, a rule allows it, its cost can be paid.
     public bool CanUse(CardDefinitionId actionId, CombatantId? target = null)
