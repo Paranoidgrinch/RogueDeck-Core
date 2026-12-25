@@ -91,7 +91,10 @@ public sealed class RunPlayback(Action onChanged, IMetaStore? metaStore = null) 
         RunBlueprint blueprint, int seed, bool interactive, string? characterId = null,
         string? mapGenerator = null, IReadOnlyList<string>? party = null) =>
         StartSession(blueprint, interactive,
-            _ => blueprint.CreateInitialRun(new RunId("play"), seed, characterId, mapGenerator, party),
+            // ⚠ THE MAPS ARE DRAWN ONCE. Until the first checkpoint — the whole first room — every answer rebuilds the
+            // run from its start, and drawing all the acts again each time cost about a second a card.
+            _ => blueprint.CreateInitialRun(new RunId("play"), seed, characterId, mapGenerator, party,
+                loadout => ActPlan(blueprint, seed, loadout, mapGenerator)),
             party is { Count: > 0 } ? party[0] : characterId, party: party);
 
     // Resume a SAVED run against its blueprint (the map + content are content, supplied here; the live progress comes

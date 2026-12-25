@@ -54,8 +54,38 @@ public static class WeightedPathEvaluator
         ArgumentNullException.ThrowIfNull(successors);
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(weight);
+        return ScoreInOrder(TopologicalOrder(nodes, successors), successors, entries, weight);
+    }
 
-        var order = TopologicalOrder(nodes, successors);
+    // The least a complete route is worth and nothing else — the one number a repair weighs every candidate by.
+    // `order`: every room before the ones it leads to (TopologicalOrder), kept by whoever asks again and again.
+    internal static double MinimumInOrder(
+        IReadOnlyList<NodeId> order, Func<NodeId, IReadOnlyList<NodeId>> successors,
+        IReadOnlyCollection<NodeId> entries, Func<NodeId, double> weight)
+    {
+        var thin = new Dictionary<NodeId, double>(order.Count);
+        for (var index = order.Count - 1; index >= 0; index--)
+        {
+            var id = order[index];
+            var least = double.PositiveInfinity;
+            var ways = successors(id);
+            for (var way = 0; way < ways.Count; way++)
+                if (thin.TryGetValue(ways[way], out var onward) && onward < least)
+                    least = onward;
+            var self = weight(id);
+            thin[id] = double.IsInfinity(least) ? self : self + least;
+        }
+        var lowest = double.PositiveInfinity;
+        foreach (var entry in entries)
+            if (thin.TryGetValue(entry, out var least) && least < lowest)
+                lowest = least;
+        return double.IsInfinity(lowest) ? 0d : lowest;
+    }
+
+    internal static PathScores ScoreInOrder(
+        IReadOnlyList<NodeId> order, Func<NodeId, IReadOnlyList<NodeId>> successors,
+        IReadOnlyCollection<NodeId> entries, Func<NodeId, double> weight)
+    {
         var thin = new Dictionary<NodeId, double>(order.Count);
         var rich = new Dictionary<NodeId, double>(order.Count);
         var thinNext = new Dictionary<NodeId, NodeId>();

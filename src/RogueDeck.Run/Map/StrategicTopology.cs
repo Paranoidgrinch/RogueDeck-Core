@@ -143,13 +143,22 @@ public sealed class StrategicTopology
     public int NodeCount => _slotsById.Count;
 
     // Where a walk begins: every room of row 0.
-    public IReadOnlyList<NodeId> EntryIds =>
+    public IReadOnlyList<NodeId> EntryIds => _entryIds ??=
         Rows.Count == 0 ? [] : Rows[0].Slots.Select(slot => slot.Id).ToList();
+
+    // Every room, and every room before the ones it leads to. A topology never changes, and the repair measures one
+    // some thousands of times: both lists are made once. (A race makes the same list twice, which is harmless.)
+    public IReadOnlyList<NodeId> SlotIds => _slotIds ??= Slots.Select(slot => slot.Id).ToList();
+    internal IReadOnlyList<NodeId> WalkOrder => _walkOrder ??= WeightedPathEvaluator.TopologicalOrder(SlotIds, SuccessorsOf);
+
+    private IReadOnlyList<NodeId>? _entryIds;
+    private IReadOnlyList<NodeId>? _slotIds;
+    private IReadOnlyList<NodeId>? _walkOrder;
 
     public StrategicSlot Slot(NodeId id) => _slotsById[id];
     public bool TryGetSlot(NodeId id, out StrategicSlot? slot) => _slotsById.TryGetValue(id, out slot);
-    public IReadOnlyList<NodeId> SuccessorsOf(NodeId id) => _successors.GetValueOrDefault(id, []);
-    public IReadOnlyList<NodeId> PredecessorsOf(NodeId id) => _predecessors.GetValueOrDefault(id, []);
+    public IReadOnlyList<NodeId> SuccessorsOf(NodeId id) => _successors.TryGetValue(id, out var onward) ? onward : [];
+    public IReadOnlyList<NodeId> PredecessorsOf(NodeId id) => _predecessors.TryGetValue(id, out var back) ? back : [];
 
     // A room the player chooses at: two or more ways onward.
     public int Forks => _successors.Count(entry => entry.Value.Count > 1);

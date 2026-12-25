@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 namespace RogueDeck.Run;
 
 // Builds the initial RunState a blueprint describes: health + resources from its RunStart, and the starting deck.
@@ -13,7 +14,8 @@ public static class RunSetup
     // (RunBlueprint.PartyStart) and the first seat is the run's character; null or one seat is a solo run.
     public static RunState CreateInitialRun(
         this RunBlueprint blueprint, RunId id, int randomSeed = 1, string? characterId = null,
-        string? mapGenerator = null, IReadOnlyList<string>? party = null)
+        string? mapGenerator = null, IReadOnlyList<string>? party = null,
+        Func<int, IReadOnlyList<RunActPlan>>? actPlan = null)
     {
         ArgumentNullException.ThrowIfNull(blueprint);
         if (party is { Count: > 0 })
@@ -25,7 +27,10 @@ public static class RunSetup
         // is persisted on the run so Resume rebuilds the identical map.
         var startingLoadout = new BalanceCalculator(blueprint.Balance, blueprint.Encounters)
             .LoadoutStrength(start, blueprint.Deck, characterId);
-        var acts = blueprint.BuildActPlan(randomSeed, startingLoadout, mapGenerator);
+        // `actPlan` lets a caller that builds the same run again and again (the replay session) hand in the plan it
+        // kept, by loadout: the generation is deterministic in (seed, loadout, generator), and a run never changes a
+        // map in place.
+        var acts = actPlan?.Invoke(startingLoadout) ?? blueprint.BuildActPlan(randomSeed, startingLoadout, mapGenerator);
 
         var run = new RunState(
             id, new Core.Combat.HealthState(start.StartingHealth, start.MaxHealth), acts[0].Map, randomSeed);
@@ -104,32 +109,56 @@ public static class RunSetup
         if (blueprint.Acts is not { Count: > 0 } acts)
             return [new RunActPlan(string.Empty, blueprint.BuildRunMap(seed, startingLoadout, mapGenerator))];
 
-        var plan = new List<RunActPlan>(acts.Count);
-        for (var index = 0; index < acts.Count; index++)
-        {
-            var act = acts[index];
-            // THE TWO SPECS ARE ONE ACT'S DESCRIPTION AND THEY FALL BACK TOGETHER. An act that brings its own
-            // map rules brings BOTH halves of them or neither: taking the content from the act and the shape
-            // from the blueprint pairs one act's rooms with another act's length, which is how a gauntlet of
-            // three bosses came to be generated as a twenty-three-row city and then asked for a treasure it has
-            // no treasure room for. Only an act that declares no rules at all reads the blueprint's.
-            var content = act.MapGeneration ?? blueprint.MapGeneration;
-            var strategic = act.MapGeneration is null
-                ? blueprint.StrategicMapGeneration
-                : act.StrategicMapGeneration;
-
-            plan.Add(new RunActPlan(act.Id, Generate(
-                blueprint,
-                content,
-                strategic,
-                act.Map ?? blueprint.Map,
-                // Each act draws from its own seed, so two acts that share one generation spec are still two
-                // different maps rather than the same walk twice.
-                seed + index * ActSeedStride,
-                startingLoadout,
-                mapGenerator), act.Opening));
-        }
+        // THE ACTS ARE DRAWN SIDE BY SIDE: each has its own seed and nothing it writes to is shared, so the plan is
+        // the same whoever finishes first — and starting a run waits for the slowest act instead of for all of them.
+        // A failed act is reported as it would be one after another: the first one's own exception.
+        var plan = new RunActPlan[acts.Count];
+        var failed = new ExceptionDispatchInfo?[acts.Count];
+        if (OperatingSystem.IsBrowser() || acts.Count == 1)
+            for (var index = 0; index < acts.Count; index++)
+                Draw(index);
+        else
+            Parallel.For(0, acts.Count, Draw);
+        foreach (var failure in failed)
+            failure?.Throw();
         return plan;
+
+        void Draw(int index)
+        {
+            try
+            {
+                plan[index] = DrawAct(blueprint, acts[index], index, seed, startingLoadout, mapGenerator);
+            }
+            catch (Exception ex)
+            {
+                failed[index] = ExceptionDispatchInfo.Capture(ex);
+            }
+        }
+    }
+
+    private static RunActPlan DrawAct(
+        RunBlueprint blueprint, RunAct act, int index, int seed, int startingLoadout, string? mapGenerator)
+    {
+        // THE TWO SPECS ARE ONE ACT'S DESCRIPTION AND THEY FALL BACK TOGETHER. An act that brings its own
+        // map rules brings BOTH halves of them or neither: taking the content from the act and the shape
+        // from the blueprint pairs one act's rooms with another act's length, which is how a gauntlet of
+        // three bosses came to be generated as a twenty-three-row city and then asked for a treasure it has
+        // no treasure room for. Only an act that declares no rules at all reads the blueprint's.
+        var content = act.MapGeneration ?? blueprint.MapGeneration;
+        var strategic = act.MapGeneration is null
+            ? blueprint.StrategicMapGeneration
+            : act.StrategicMapGeneration;
+
+        return new RunActPlan(act.Id, Generate(
+            blueprint,
+            content,
+            strategic,
+            act.Map ?? blueprint.Map,
+            // Each act draws from its own seed, so two acts that share one generation spec are still two
+            // different maps rather than the same walk twice.
+            seed + index * ActSeedStride,
+            startingLoadout,
+            mapGenerator), act.Opening);
     }
 
     private const int ActSeedStride = 7919;

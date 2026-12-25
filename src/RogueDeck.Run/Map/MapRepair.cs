@@ -239,7 +239,7 @@ public static class MapRepair
         {
             // ways[room][k]: routes from this room to the boss meeting the kind exactly k times (k < count), and
             // ways[room][count]: those meeting it `count` times or more.
-            var ways = new Dictionary<NodeId, long[]>();
+            var ways = new Dictionary<NodeId, long[]>(_topology.NodeCount);
             foreach (var row in _topology.Rows.Reverse())
                 foreach (var slot in row.Slots)
                 {
@@ -281,9 +281,10 @@ public static class MapRepair
         private PathPressureReport Pressure() => StrategicPathPressure.Measure(_topology, KindOf, _pressure);
 
         private ForkQualityReport Forks() => ForkQualityEvaluator.Measure(
-            _topology.Slots.Select(slot => slot.Id).ToList(), _topology.SuccessorsOf, KindOf, _forks);
+            _topology.SlotIds, _topology.SuccessorsOf, KindOf, _forks);
 
-        private int PressureMissing() => _pressure.Promises ? Pressure().Missing : 0;
+        private int PressureMissing() =>
+            _pressure.Promises ? StrategicPathPressure.Missing(_topology, KindOf, _pressure) : 0;
 
         // How far the act's forks fall short of the soft target, ADDED UP rather than counted: a sum tells a
         // hill climb that a fork lifted from 10 to 30 was progress, and a count of weak forks does not.

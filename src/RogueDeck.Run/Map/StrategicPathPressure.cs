@@ -154,14 +154,19 @@ public static class StrategicPathPressure
         ArgumentNullException.ThrowIfNull(rules);
 
         return Report(
-            WeightedPathEvaluator.Score(
-                topology.Slots.Select(slot => slot.Id).ToList(),
+            WeightedPathEvaluator.ScoreInOrder(
+                topology.WalkOrder,
                 topology.SuccessorsOf,
                 topology.EntryIds,
                 id => rules.PressureOf(kindOf(id))),
             kindOf,
             rules);
     }
+
+    // How far the thinnest route falls short, without the report around it (PathPressureReport.Missing).
+    internal static int Missing(StrategicTopology topology, Func<NodeId, MapNodeKind> kindOf, PathPressureRules rules) =>
+        Math.Max(0, rules.Minimum - (int)Math.Round(WeightedPathEvaluator.MinimumInOrder(
+            topology.WalkOrder, topology.SuccessorsOf, topology.EntryIds, id => rules.PressureOf(kindOf(id)))));
 
     // A finished map from either generator — which is how v0.0.0's own pressure range gets measured rather than
     // assumed, and how the two generators can be held to one number.

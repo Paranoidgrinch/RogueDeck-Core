@@ -315,7 +315,7 @@ public static class ForkQualityEvaluator
         ArgumentNullException.ThrowIfNull(rules);
         rules.Validate();
 
-        var futures = new Dictionary<(NodeId Room, int Rows), (WeightedSignature Weighted, long Count)>();
+        var futures = new Dictionary<(NodeId Room, int Rows), (WeightedSignature Weighted, long Count)>(rooms.Count * 2);
         var forks = new List<ForkQuality>();
 
         foreach (var room in rooms)
