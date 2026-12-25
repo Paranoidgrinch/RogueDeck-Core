@@ -47,15 +47,46 @@ public sealed class PolymorphicRunJsonConverter<TBase> : JsonConverter<TBase>
     private readonly RunJsonRegistry _registry;
     public PolymorphicRunJsonConverter(RunJsonRegistry registry) => _registry = registry;
 
+    // Reads the envelope straight off the reader, as CombatPolymorphicConverter does and for the same reason: parsing
+    // the node into a JsonDocument and deserializing its text again re-read every node once per nesting level, and
+    // the events and acts of a game are nothing but nested nodes. A converter is handed its whole value buffered, so
+    // a COPY of the reader can look ahead for the kind, and the envelope stays order-free.
     public override TBase Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        using var document = JsonDocument.ParseValue(ref reader);
-        var root = document.RootElement;
-        var kind = root.GetProperty("kind").GetString()
-            ?? throw new JsonException("Run json node is missing its 'kind'.");
-        var type = _registry.TypeOf(kind);
-        var value = root.GetProperty("value").GetRawText();
-        return (TBase)JsonSerializer.Deserialize(value, type, options)!;
+        if (reader.TokenType != JsonTokenType.StartObject)
+            throw new JsonException("Run json node must be an object.");
+        var type = _registry.TypeOf(ReadKind(reader));
+
+        TBase? value = null;
+        var sawValue = false;
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            var isValue = reader.ValueTextEquals("value");
+            reader.Read();
+            if (isValue)
+            {
+                value = (TBase?)JsonSerializer.Deserialize(ref reader, type, options);
+                sawValue = true;
+            }
+            else
+            {
+                reader.Skip();
+            }
+        }
+        return sawValue ? value! : throw new JsonException("Run json node is missing its 'value'.");
+    }
+
+    private static string ReadKind(Utf8JsonReader probe)
+    {
+        while (probe.Read() && probe.TokenType != JsonTokenType.EndObject)
+        {
+            var isKind = probe.ValueTextEquals("kind");
+            probe.Read();
+            if (isKind)
+                return probe.GetString() ?? throw new JsonException("Run json node is missing its 'kind'.");
+            probe.Skip();
+        }
+        throw new JsonException("Run json node is missing its 'kind'.");
     }
 
     public override void Write(Utf8JsonWriter writer, TBase value, JsonSerializerOptions options)
@@ -112,6 +143,7 @@ public static class RunJson
         options.Converters.Add(new TriggeredRunEffectJsonConverter());
         options.Converters.Add(new RelicCombatRuleJsonConverter());
         options.Converters.Add(new ReadOnlySetJsonConverterFactory());
+        options.Converters.Add(new RunPoolJsonConverterFactory());
 
         // Combat effect programs carried by the blueprint's cards / enemy actions (both contexts).
         var combatRegistry = CombatJson.DefaultRegistry();
@@ -134,7 +166,7 @@ public static class RunJson
     // migrate, newer ones fail clearly — see RunBlueprintSchema), then deserializes. Every consumer of a stored
     // or imported blueprint should come through here; plain FromJson is for documents known to be current.
     public static RunBlueprint BlueprintFromJson(string json, JsonSerializerOptions options) =>
-        FromJson<RunBlueprint>(RunBlueprintSchema.Upgrade(json), options);
+        RunPoolJsonConverterFactory.Sharing(() => FromJson<RunBlueprint>(RunBlueprintSchema.Upgrade(json), options));
 
     // State-conditional enemy-AI intent conditions (#1). Data predicates over the live CombatState, carried by
     // an encounter's EnemyIntentRules and evaluated at intent-selection time.
@@ -368,12 +400,25 @@ public sealed class EventScriptJsonConverter : JsonConverter<EventScript>
 {
     public override EventScript Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        using var document = JsonDocument.ParseValue(ref reader);
-        var root = document.RootElement;
-        var start = root.GetProperty("startSituationId").GetString()!;
-        var situations = JsonSerializer.Deserialize<List<EventSituation>>(
-            root.GetProperty("situations").GetRawText(), options)!;
-        return new EventScript(start, situations);
+        if (reader.TokenType != JsonTokenType.StartObject)
+            throw new JsonException("An event script must be an object.");
+        string? start = null;
+        List<EventSituation>? situations = null;
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            var isStart = reader.ValueTextEquals("startSituationId");
+            var isSituations = reader.ValueTextEquals("situations");
+            reader.Read();
+            if (isStart)
+                start = reader.GetString();
+            else if (isSituations)
+                situations = JsonSerializer.Deserialize<List<EventSituation>>(ref reader, options);
+            else
+                reader.Skip();
+        }
+        return new EventScript(
+            start ?? throw new JsonException("An event script is missing its 'startSituationId'."),
+            situations ?? throw new JsonException("An event script is missing its 'situations'."));
     }
 
     public override void Write(Utf8JsonWriter writer, EventScript value, JsonSerializerOptions options)

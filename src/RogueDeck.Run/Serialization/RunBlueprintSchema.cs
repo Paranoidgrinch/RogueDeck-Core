@@ -27,11 +27,39 @@ public static class RunBlueprintSchema
     public static int VersionOf(JsonObject root) =>
         root[VersionProperty]?.GetValue<int>() ?? 0;
 
+    // Whether the document carries the current version's stamp — read past the other top-level entries without building
+    // anything out of them: the whole document's tree, for one number, cost a game of 31 MB a noticeable part of its
+    // start. Anything else is a "no", and the careful reading below decides and says what is wrong.
+    private static bool IsStampedCurrent(string json)
+    {
+        var reader = new Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(json));
+        try
+        {
+            if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
+                return false;
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                var isStamp = reader.ValueTextEquals(VersionProperty);
+                reader.Read();
+                if (isStamp)
+                    return reader.TokenType == JsonTokenType.Number
+                        && reader.TryGetInt32(out var version) && version == CurrentVersion;
+                reader.Skip();
+            }
+        }
+        catch (JsonException)
+        {
+        }
+        return false;
+    }
+
     // Upgrades a blueprint document to the current schema. Current documents pass through untouched (the same
     // string instance — callers may write the result back without causing a spurious document change); newer
     // documents fail with a clear "made by a newer Studio" error rather than deserializing wrongly.
     public static string Upgrade(string json)
     {
+        if (IsStampedCurrent(json))
+            return json;
         JsonObject root;
         try
         {
