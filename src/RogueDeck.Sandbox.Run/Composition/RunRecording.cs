@@ -261,9 +261,12 @@ public sealed class RunRecorder
 
     // A short hash of the content document's text — enough to tell two versions apart and to find the one a
     // recording was played on.
-    public static string ContentHash(string documentJson)
+    public static string ContentHash(string documentJson) =>
+        ContentHash(System.Text.Encoding.UTF8.GetBytes(documentJson));
+
+    public static string ContentHash(ReadOnlySpan<byte> documentUtf8)
     {
-        var bytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(documentJson));
+        var bytes = System.Security.Cryptography.SHA256.HashData(documentUtf8);
         return Convert.ToHexString(bytes, 0, 8).ToLowerInvariant();
     }
 

@@ -30,9 +30,9 @@ public static class RunBlueprintSchema
     // Whether the document carries the current version's stamp — read past the other top-level entries without building
     // anything out of them: the whole document's tree, for one number, cost a game of 31 MB a noticeable part of its
     // start. Anything else is a "no", and the careful reading below decides and says what is wrong.
-    private static bool IsStampedCurrent(string json)
+    internal static bool IsStampedCurrent(ReadOnlySpan<byte> utf8Json)
     {
-        var reader = new Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(json));
+        var reader = new Utf8JsonReader(utf8Json);
         try
         {
             if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
@@ -58,7 +58,7 @@ public static class RunBlueprintSchema
     // documents fail with a clear "made by a newer Studio" error rather than deserializing wrongly.
     public static string Upgrade(string json)
     {
-        if (IsStampedCurrent(json))
+        if (IsStampedCurrent(System.Text.Encoding.UTF8.GetBytes(json)))
             return json;
         JsonObject root;
         try

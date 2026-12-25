@@ -168,6 +168,17 @@ public static class RunJson
     public static RunBlueprint BlueprintFromJson(string json, JsonSerializerOptions options) =>
         RunPoolJsonConverterFactory.Sharing(() => FromJson<RunBlueprint>(RunBlueprintSchema.Upgrade(json), options));
 
+    // The same from the file's bytes, for a document that is large: a current one is read where it lies, with no text
+    // of twice the size made from it first.
+    public static RunBlueprint BlueprintFromJson(ReadOnlyMemory<byte> utf8Json, JsonSerializerOptions options)
+    {
+        if (!RunBlueprintSchema.IsStampedCurrent(utf8Json.Span))
+            return BlueprintFromJson(System.Text.Encoding.UTF8.GetString(utf8Json.Span), options);
+        return RunPoolJsonConverterFactory.Sharing(() =>
+            JsonSerializer.Deserialize<RunBlueprint>(utf8Json.Span, options)
+            ?? throw new JsonException($"Deserialized null for '{nameof(RunBlueprint)}'."));
+    }
+
     // State-conditional enemy-AI intent conditions (#1). Data predicates over the live CombatState, carried by
     // an encounter's EnemyIntentRules and evaluated at intent-selection time.
     private static void RegisterIntentConditions(RunJsonRegistry r) =>
